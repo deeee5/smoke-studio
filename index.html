@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jzhR8Axei9T7yvPKLmU0TyXzGLvbto8Btgtr1jn6Zzo='; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Awyk5aXfnaAtIuZf2RRI/eMBHI0CDZMshAEUS5sbsOQ='; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smoke Studio | Smoke VFX Texture Simulator</title>
 <meta name="description" content="WebGPUで3Dの煙を作り、ゲーム用の透過テクスチャシートとRGBマスクを書き出すツールです。">
@@ -1480,17 +1480,28 @@ body:not([data-view='smoke']) .swatches {
 #previewSheet:hover:enabled {
   background: #34474f;
 }
-#sheetPreview {
+#sheetPreview:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
   margin: 0;
 }
 #sheetPreviewImage {
   display: block;
   width: 100%;
-  max-height: 210px;
+  /* Fill spare panel height until the sheet reaches the full panel width. */
+  flex: 1 0 210px;
+  min-height: 0;
+  max-height: calc((100cqi - 2px) * var(--sheet-ratio) + 2px);
   object-fit: contain;
   border: 1px solid var(--line);
   border-radius: 6px;
   background: #141b20;
+}
+@media (max-width: 880px) {
+  #sheetPreviewImage {
+    flex: none;
+  }
 }
 #sheetPreview figcaption {
   display: flex;
@@ -1697,7 +1708,7 @@ html[lang="en"] #time .adjustment label {
 
 /* Keep related controls together at every panel height. */
 #panes #cut:not([hidden]) {
-  min-height: 0;
+  min-height: 100%;
   justify-content: flex-start;
   gap: 12px;
 }
@@ -3330,7 +3341,9 @@ function exportPreviewFrame(bytes, recipe) {
   return image;
 }
 async function makeSheetPreview(recipe, signal, read, report) {
-  const size = recipe.tile, tile = Math.min(128, size);
+  const size = recipe.tile;
+  // Keep small layouts sharp within the same pixel budget as an 8 × 8 preview.
+  const tile = Math.min(size, Math.floor(1024 / Math.max(columns(recipe), rows(recipe))));
   const atlas = document.createElement('canvas');
   atlas.width = tile * columns(recipe);
   atlas.height = tile * rows(recipe);
@@ -4321,6 +4334,7 @@ $('previewSheet').onclick = async () => {
     const target = $('sheetPreviewImage');
     target.width = atlas.width;
     target.height = atlas.height;
+    target.style.setProperty('--sheet-ratio', atlas.height / atlas.width);
     target.getContext('2d').drawImage(atlas, 0, 0);
     $('sheetPreviewSize').textContent = columns(r) * r.tile + ' × ' + rows(r) * r.tile + ' px';
     $('sheetPreviewHdr').hidden = r.format !== 'exr';
