@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-v9JHB4sD2AeDlzmscF5fHgq06+KGI6bQxZaPwsZdijs='; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cRHm8hMpD6Utmrv2QQbm0dAYJ9bg/czJcIvle4ZNMT4='; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smoke Studio | Smoke VFX Texture Simulator</title>
 <meta name="description" content="WebGPUで3Dの煙を作り、ゲーム用の透過テクスチャシートとRGBマスクを書き出すツールです。">
@@ -1391,15 +1391,6 @@ body:not([data-view='smoke']) .swatches {
 #panes .pane {
   gap: 10px;
 }
-#cut h2 label {
-  font-weight: 400;
-  font-size: 13px;
-  color: var(--muted);
-}
-#seq {
-  margin-left: 6px;
-  color: white;
-}
 .quick button,
 .outCount button,
 #restoreCh {
@@ -1655,6 +1646,68 @@ body[data-view='split'] #keys {
     display: none;
   }
 }
+
+#language {
+  width: auto;
+  padding-inline: 8px;
+}
+.outCount {
+  justify-content: flex-start;
+  gap: 9px;
+}
+.outCount label,
+.framePresets {
+  flex: 0 0 auto;
+}
+.framePresets {
+  display: flex;
+  gap: 5px;
+}
+.outCount button {
+  margin-right: 0;
+}
+#countNum {
+  margin-left: auto;
+}
+.adjustment:has(:is(#tail, #fade, #decay, #breakup, #densityFade, #fadeDetail, #opacity)) {
+  --accent: var(--peach);
+  color: var(--accent);
+}
+.legend span:last-child {
+  color: var(--peach);
+}
+.adjustment:has(:is(#tail, #fade, #decay, #breakup, #densityFade, #fadeDetail, #opacity)) :is(label, .number input) {
+  color: var(--accent);
+}
+.adjustment:has(:is(#tail, #fade, #decay, #breakup, #densityFade, #fadeDetail, #opacity)) .number {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
+}
+html[lang="en"] .adjustment {
+  grid-template-columns: minmax(112px, 1fr) minmax(36px, 1.6fr) max-content;
+}
+html[lang="en"] #time .adjustment label {
+  line-height: 1.25;
+}
+@media (max-width: 1190px) {
+  html[lang="en"] header .typeTitle {
+    display: none;
+  }
+}
+@media (max-width: 1020px) {
+  header {
+    height: auto;
+    flex-wrap: wrap;
+    padding-block: 10px;
+    gap: 8px;
+  }
+  header nav {
+    flex-wrap: wrap;
+  }
+  #helpBtn {
+    margin-left: 2px;
+  }
+}
 </style>
 </head>
 <body>
@@ -1682,6 +1735,7 @@ body[data-view='split'] #keys {
 <button id="readBtn"><i data-icon="load"></i>設定を開く</button>
 <button id="saveBtn"><i data-icon="save"></i>設定を保存</button>
 <button id="resetBtn"><i data-icon="reset"></i>初期化</button>
+<select id="language" aria-label="言語"><option value="ja" lang="ja">日本語</option><option value="en" lang="en">English</option></select>
 <button id="helpBtn" aria-label="使い方" title="使い方">?</button>
 </nav>
 <input id="file" type="file" hidden accept=".json,application/json">
@@ -1733,12 +1787,11 @@ body[data-view='split'] #keys {
   <button data-page="grade"><i data-icon="dissolve"></i>画質</button>
  </div>
  <div id="appearance" hidden><label>ルック <select id="look"><option value="base">タイプの初期値</option><option value="air">淡い霧</option><option value="ink">黒煙</option><option value="chalk">粒の細かい粉煙</option><option value="hot">夕日の光</option><option value="ice">青紫の光</option><option value="custom" disabled>手動調整</option></select></label></div><div id="panes"><section id="cut" class="pane mint">
- <h2>使う区間 <label>元の長さ <select id="seq"><option>64</option><option>76</option><option>96</option></select> コマ</label></h2>
- <div class="quick"><button id="entire">全区間</button><button id="omit">12コマ飛ばす</button><button id="large" class="burstOnly">大きく開始</button></div>
+ <h2>使うフレーム</h2>
+ <div class="quick"><button id="entire">全区間</button></div>
  <div class="bro">
    <div class="row pair">
      <label for="fromNum">開始 <input id="fromNum" type="number" min="1"></label>
-     <output id="span"></output>
      <label for="toNum">終了 <input id="toNum" type="number" min="2"></label>
    </div>
    <div id="trim"><div></div>
@@ -1746,9 +1799,11 @@ body[data-view='split'] #keys {
      <input id="to" aria-label="終了コマ" type="range" min="1">
    </div>
  </div>
- <div class="row outCount"><label for="countNum">出力コマ数</label><div>
-   <button id="quick24">24</button><button id="quick64">64</button>
-   <input type="number" id="countNum" min="2" max="64"></div></div>
+ <div class="row outCount">
+   <label for="countNum">総フレーム</label>
+   <div class="framePresets"><button id="quick24">24</button><button id="quick64">64</button></div>
+   <input type="number" id="countNum" min="2" max="64">
+ </div>
  <div id="cutFields"></div>
  <p id="hint"></p>
 </section>
@@ -1833,13 +1888,370 @@ body[data-view='split'] #keys {
 <dialog id="help"><h2>使い方</h2>
 <dl>
 <dt>動作環境</dt><dd>端末のGPUをWebGPU経由で使います。CPUに切り替えて煙を計算する機能はありません。<ul><li>NVIDIA GeForce：RTX 3060 Ti（Windows版Edge）で確認済み</li><li>AMD Radeon、Intel Arc・内蔵GPU、Apple GPU：WebGPU対応の構成が必要です。本ツールでの実機確認は未実施です。</li></ul>OS・ドライバー・ブラウザーによって動作が異なります。PC版EdgeまたはChromeでハードウェアアクセラレーションを有効にしてください。内蔵GPUや計算が重い環境では「軽量 96³」から試してください。</dd>
-<dt>煙のタイプとルック</dt><dd>タイプを変えると流れと見た目が切り替わります。ルックだけを変えても流体の計算結果は変わりません。中央から広がる煙の最大サイズと広がる速さは「区間 → 時間」で調整します。大きさが100%を超えると端の煙が切れる場合があります。</dd><dt>使う区間</dt><dd>開始と終了を含む区間から2〜64コマを等間隔に取り出します。端数の時刻は3Dの密度を補間します。元の長さを変えると流れを再計算します。「12コマ飛ばす」は76コマ計算して13〜76をそのまま使います。「大きく開始」は元の1コマ目から初期サイズ90%で表示します。</dd><dt>終端フェード</dt><dd>選択区間の後ろ何％を使って透明にするか指定します。0%なら追加のフェードはかかりません。元の最終コマは常に透明です。グラフと秒数は出力区間を示します。</dd><dt>薄い煙から消す</dt><dd>「区間 → 時間」で調整します。終盤と切り出し区間の終端フェードで、密度の低い部分を先に薄くします。3Dの煙を読み出す位置も少しずらし、縦横にそろった筋を目立ちにくくします。0%にすると従来のフェードになります。以前の設定ファイルは0%で開きます。</dd><dt>消え際の粒感</dt><dd>「区間 → 時間」で調整します。消え際の煙の陰影と密度から、明るい筋や塊を残します。8ビット出力では薄い部分の濃淡を細かい点で表します。EXRには点を加えません。以前の設定ファイルは0%で開きます。</dd><dt>RGBの調整</dt><dd>黒点以下を0、白点以上を1とし、その間にコントラストを適用します。ハイライトは明るい部分を滑らかに抽出します。R・G・Bは倍率を掛ける前のマスク表示です。カーソルを重ねると数値を確認できます。「発光」はRをα、Gを陰影、Bを暖色の発光として合成した参考表示です。</dd><dt>ゲームでの使い方</dt><dd>RGBマスクとEXRはsRGBをオフにして読み込みます。初期設定のGとBにはすでにαを掛けています。合成例は 背景 × (1 − R) ＋ 煙色 × G ＋ 発光色 × B です。PNG・TIFF・TGAは各チャンネルに指定したHDR倍率をシェーダーで掛けてください。EXRには倍率が含まれます。発光の色は書き込みません。</dd><dt>発生源と放出時間</dt><dd>「連続放出」では2コマ目から指定コマ数の間、発生源に煙を足します。放出を止めても、すでに出た煙は流れ続けます。幅・縦幅は画面に対する割合です。「一度に広がる」は旧GPU版の中央発生です。</dd><dt>位置と塊</dt><dd>「配置」で緑の発生源からオレンジの膨らみへ向かう流れを指定できます。番号をドラッグすると各塊の広がる先が変わります。点はTabで選び、矢印キーでも移動できます。位置は左下を0%とします。ガイドはシートに含まれません。</dd><dt>膨らみ方</dt><dd>塊は推定到達時刻に合わせて密度と渦を加える演出です。風・浮力や点の近さで、位置がずれたり塊が重なったりします。0個にするとこの演出を止めます。画面端の煙は隣のコマにはみ出さないよう薄くします。</dd><dt>流体・ノイズ</dt><dd>密度と速度を3D格子で計算します。自動計算をオフにすると、まとめて調整してから「再計算」を押せます。計算中は中止できます。格子を変えると細部や流れも変わります。高精細は再計算時に約3 GBのGPUメモリを使うことがあります。</dd><dt>風とノイズ</dt><dd>風向きは正面から見た向きです。四角の中をドラッグするか、横風と縦風の数値を変更します。風は煙全体を運び、密度と奥行きに応じて流れを変えます。乱流の模様はバリュー、パーリン、リッジ（筋）、ウォーリー（粒）の4種類です。</dd><dt>時間・照明・画質</dt><dd>計算した立体の煙にすぐ反映されます。初期密度を上げると浮力にも影響します。見た目だけ濃くするには「画質」の「煙の濃さ」を上げます。スライダーをダブルクリックするとその値を初期化します。</dd><dt>プレビュー</dt><dd>Spaceで再生・停止、← →でコマ送り。下のグラフをドラッグしても移動できます。緑の線は放出期間（一度に広がる煙では拡大率）、オレンジの線は不透明度です。シート表示では、コマをクリックすると拡大します。</dd>
+<dt>煙のタイプとルック</dt><dd>タイプを変えると流れと見た目が切り替わります。ルックだけを変えても流体の計算結果は変わりません。中央から広がる煙の最大サイズと広がる速さは「区間 → 時間」で調整します。大きさが100%を超えると端の煙が切れる場合があります。</dd><dt>使うフレーム</dt><dd>開始と終了を含む範囲から、総フレーム数で指定した2〜64枚を等間隔に取り出します。端数の時刻は3Dの密度を補間します。「全区間」で範囲を元に戻せます。</dd><dt>スタートスケール</dt><dd>中央から一度に広がる煙の、元の1フレーム目のサイズです。90%なら最大サイズの90%から膨らみます。切り出し位置と終端フェードはそのままです。</dd><dt>終端フェード</dt><dd>選択区間の後ろ何％を使って透明にするか指定します。0%なら追加のフェードはかかりません。元の最終コマは常に透明です。グラフと秒数は出力区間を示します。</dd><dt>薄い煙から消す</dt><dd>「区間 → 時間」で調整します。終盤と切り出し区間の終端フェードで、密度の低い部分を先に薄くします。3Dの煙を読み出す位置も少しずらし、縦横にそろった筋を目立ちにくくします。0%にすると従来のフェードになります。以前の設定ファイルは0%で開きます。</dd><dt>消え際の粒感</dt><dd>「区間 → 時間」で調整します。消え際の煙の陰影と密度から、明るい筋や塊を残します。8ビット出力では薄い部分の濃淡を細かい点で表します。EXRには点を加えません。以前の設定ファイルは0%で開きます。</dd><dt>RGBの調整</dt><dd>黒点以下を0、白点以上を1とし、その間にコントラストを適用します。ハイライトは明るい部分を滑らかに抽出します。R・G・Bは倍率を掛ける前のマスク表示です。カーソルを重ねると数値を確認できます。「発光」はRをα、Gを陰影、Bを暖色の発光として合成した参考表示です。</dd><dt>ゲームでの使い方</dt><dd>RGBマスクとEXRはsRGBをオフにして読み込みます。初期設定のGとBにはすでにαを掛けています。合成例は 背景 × (1 − R) ＋ 煙色 × G ＋ 発光色 × B です。PNG・TIFF・TGAは各チャンネルに指定したHDR倍率をシェーダーで掛けてください。EXRには倍率が含まれます。発光の色は書き込みません。</dd><dt>発生源と放出時間</dt><dd>「連続放出」では2コマ目から指定コマ数の間、発生源に煙を足します。放出を止めても、すでに出た煙は流れ続けます。幅・縦幅は画面に対する割合です。「一度に広がる」は旧GPU版の中央発生です。</dd><dt>位置と塊</dt><dd>「配置」で緑の発生源からオレンジの膨らみへ向かう流れを指定できます。番号をドラッグすると各塊の広がる先が変わります。点はTabで選び、矢印キーでも移動できます。位置は左下を0%とします。ガイドはシートに含まれません。</dd><dt>膨らみ方</dt><dd>塊は推定到達時刻に合わせて密度と渦を加える演出です。風・浮力や点の近さで、位置がずれたり塊が重なったりします。0個にするとこの演出を止めます。画面端の煙は隣のコマにはみ出さないよう薄くします。</dd><dt>流体・ノイズ</dt><dd>密度と速度を3D格子で計算します。自動計算をオフにすると、まとめて調整してから「再計算」を押せます。計算中は中止できます。格子を変えると細部や流れも変わります。高精細は再計算時に約3 GBのGPUメモリを使うことがあります。</dd><dt>風とノイズ</dt><dd>風向きは正面から見た向きです。四角の中をドラッグするか、横風と縦風の数値を変更します。風は煙全体を運び、密度と奥行きに応じて流れを変えます。乱流の模様はバリュー、パーリン、リッジ（筋）、ウォーリー（粒）の4種類です。</dd><dt>時間・照明・画質</dt><dd>計算した立体の煙にすぐ反映されます。初期密度を上げると浮力にも影響します。見た目だけ濃くするには「画質」の「煙の濃さ」を上げます。スライダーをダブルクリックするとその値を初期化します。</dd><dt>プレビュー</dt><dd>Spaceで再生・停止、← →でコマ送り。下のグラフをドラッグしても移動できます。緑の線は放出期間（一度に広がる煙では拡大率）、オレンジの線は不透明度です。シート表示では、コマをクリックすると拡大します。</dd>
 <dt>書き出し</dt><dd>左上から右へ、行ごとに並べます。割り切れないコマ数の余白は空です。PNG・TIFF・TGAは各チャンネル8ビットで、カラーはストレートα、RGBマスクはリニア値です。TIFF・TGAは非圧縮です。EXRには倍率を含む値を非圧縮16ビット浮動小数点で保存します。再生fpsとガイドは含みません。</dd>
 <dt>設定を残す</dt><dd>設定をJSONで保存します。前のGPU版のJSONも読み込めます。GPUやドライバーによって煙の細部が異なることがあります。ブラウザーを閉じると、保存していない設定は失われます。</dd>
 </dl><button id="closeHelp">閉じる</button></dialog>
 <dialog id="job"><h2>透過PNGを書き出し中</h2><progress max="100" value="0"></progress><button id="abort">キャンセル</button></dialog>
 <noscript>操作するにはJavaScriptを利用できるブラウザーで開いてください。</noscript>
-<script>'use strict';
+<script>// Japanese labels are the source strings. Keep translations here.
+const english = {
+  "WebGPUで3Dの煙を作り、ゲーム用の透過テクスチャシートとRGBマスクを書き出すツールです。": "Create 3D smoke and export transparent texture sheets and RGB masks for games.",
+  "WebGPU対応GPUが必要": "WebGPU-capable GPU required",
+  "CPU計算なし": "No CPU fallback",
+  "煙のタイプ": "Smoke type",
+  "中央から広がる煙": "Center burst",
+  "丸く膨らむ煙": "Soft puff",
+  "激しく渦巻く煙": "Strong curls",
+  "下から立ちのぼる煙": "Rising plume",
+  "細い煙の筋": "Thin smoke trail",
+  "左下から斜めに": "Diagonal plume",
+  "横に流れる煙": "Drifting smoke",
+  "立ちのぼる霧": "Rising mist",
+  "夕焼けの光": "Sunset lighting",
+  "青紫の光": "Violet lighting",
+  "設定を開く": "Open settings",
+  "設定を保存": "Save settings",
+  "初期化": "Reset",
+  "使い方": "Help",
+  "プレビュー": "Preview",
+  "表示": "Display",
+  "アニメーション": "Animation",
+  "シート": "Sheet",
+  "発生源と塊の位置を動かす": "Move the emitter and puffs",
+  "配置": "Place",
+  "チャンネル表示": "Channel view",
+  "通常の煙": "Color smoke",
+  "煙": "Smoke",
+  "倍率を掛ける前のRGBマスク": "RGB masks before HDR gain",
+  "Rマスク": "Red mask",
+  "Gマスク": "Green mask",
+  "Bマスク": "Blue mask",
+  "Rをα、Gを陰影、Bを発光に使用": "Use R as alpha, G for shading, and B for glow",
+  "発光": "Glow",
+  "煙とR・G・Bを一度に表示": "Show smoke and the three masks together",
+  "分割": "Split",
+  "プレビュー背景": "Preview background",
+  "背景": "Background",
+  "暗色": "Dark",
+  "明色": "Light",
+  "市松模様": "Checkerboard",
+  "煙のプレビュー": "Smoke preview",
+  "煙を読み込み中…": "Loading smoke…",
+  "前のコマ": "Previous frame",
+  "前のコマ（←）": "Previous frame (←)",
+  "再生": "Play",
+  "再生・一時停止（Space）": "Play or pause (Space)",
+  "次のコマ": "Next frame",
+  "次のコマ（→）": "Next frame (→)",
+  "ループ": "Loop",
+  "再生速度 fps": "Playback speed in frames per second",
+  "2.56 秒": "2.56 s",
+  "大きさ": "Size",
+  "不透明度": "Opacity",
+  "コマ位置": "Frame position",
+  "編集": "Edit",
+  "区間": "Timing",
+  "ルック": "Look",
+  "調整項目": "Settings tabs",
+  "切り出し": "Trim",
+  "発生源": "Emitter",
+  "膨らみ": "Puffs",
+  "流体": "Flow",
+  "ノイズ": "Noise",
+  "時間": "Fade",
+  "照明": "Lighting",
+  "画質": "Image",
+  "タイプの初期値": "Preset default",
+  "淡い霧": "Light mist",
+  "黒煙": "Black smoke",
+  "粒の細かい粉煙": "Fine powder",
+  "夕日の光": "Warm sunlight",
+  "手動調整": "Custom",
+  "コマ": "frames",
+  "全区間": "Full range",
+  "開始": "Start",
+  "終了": "End",
+  "開始コマ": "Start frame",
+  "終了コマ": "End frame",
+  "チャンネルの割り当て": "Channel assignment",
+  "標準に戻す": "Reset channels",
+  "B に入れる値": "Source for B",
+  "PNG・TIFF・TGAは0〜1のマスクです。EXRには各倍率を掛けた値が入ります。": "PNG, TIFF, and TGA store masks from 0 to 1. EXR stores the values with HDR gain applied.",
+  "放出方式": "Emission mode",
+  "連続放出": "Continuous",
+  "一度に広がる": "Burst",
+  "形": "Shape",
+  "円・楕円": "Circle / ellipse",
+  "四角形": "Rectangle",
+  "リング": "Ring",
+  "画面で配置": "Place in preview",
+  "前のGPU版と同じ、中央から一度に広がる煙です。「連続放出」に切り替えると位置・形・放出時間を調整できます。": "A single burst spreads from the center. Choose Continuous to adjust the emitter position, shape, and duration.",
+  "膨らみ始める位置": "Puff center",
+  "左下が 0%": "0% at bottom left",
+  "個別配置を戻す": "Reset puff positions",
+  "番号を動かすと、塊ごとに広がる先を変えられます。": "Drag the numbered points to guide individual puffs.",
+  "煙の流れ": "Smoke flow",
+  "3D 計算": "3D simulation",
+  "ドラッグして風向きと強さを調整": "Drag to adjust wind direction and strength",
+  "風向き": "Wind direction",
+  "無風": "No wind",
+  "＋は右・上　−は左・下": "Positive moves right or up. Negative moves left or down.",
+  "乱流と形状": "Turbulence and shape",
+  "種類": "Type",
+  "バリュー": "Value",
+  "パーリン": "Perlin",
+  "リッジ": "Ridged",
+  "ウォーリー": "Worley",
+  "シード": "Seed",
+  "ランダム": "Randomize",
+  "膨らみと消え方": "Expansion and fade",
+  "即時反映": "Updates live",
+  "「薄い煙から消す」は、終盤で密度の低い部分を先に薄くします。「消え際の粒感」で残る煙の濃淡を調整します。": "Fade thin smoke removes the least dense regions first toward the end. Use Fade detail to adjust the texture that remains.",
+  "光と影": "Light and shadow",
+  "主光": "Key light",
+  "環境光・逆光": "Ambient / rim",
+  "水平角0°が正面、＋90°が右、−90°が左です。": "An azimuth of 0° faces forward. +90° is right and −90° is left.",
+  "濃さとフィルター": "Density and filters",
+  "鮮明度を下げると輪郭がぼけます。": "Lower sharpness for softer edges.",
+  "計算格子": "Simulation grid",
+  "軽量 96³": "Fast 96³",
+  "標準 160³": "Standard 160³",
+  "高精細 224³": "High detail 224³",
+  "自動計算": "Auto simulate",
+  "GPUを準備中": "Initializing GPU",
+  "再計算": "Recalculate",
+  "書き出し形式": "Export format",
+  "1コマのサイズ": "Frame resolution",
+  "透過PNGを書き出す": "Export transparent PNG",
+  "動作環境": "System requirements",
+  "端末のGPUをWebGPU経由で使います。CPUに切り替えて煙を計算する機能はありません。": "Smoke Studio uses your device’s GPU through WebGPU. CPU simulation is unavailable.",
+  "NVIDIA GeForce：RTX 3060 Ti（Windows版Edge）で確認済み": "NVIDIA GeForce RTX 3060 Ti was tested in Edge on Windows.",
+  "AMD Radeon、Intel Arc・内蔵GPU、Apple GPU：WebGPU対応の構成が必要です。本ツールでの実機確認は未実施です。": "AMD Radeon, Intel Arc and integrated graphics, and Apple GPUs require a WebGPU-capable setup. These GPUs haven’t been tested with Smoke Studio.",
+  "OS・ドライバー・ブラウザーによって動作が異なります。PC版EdgeまたはChromeでハードウェアアクセラレーションを有効にしてください。内蔵GPUや計算が重い環境では「軽量 96³」から試してください。": "Support depends on the OS, driver, and browser. Enable hardware acceleration in desktop Edge or Chrome. With integrated graphics or slow simulation, start with the Fast 96³ grid.",
+  "煙のタイプとルック": "Smoke types and looks",
+  "タイプを変えると流れと見た目が切り替わります。ルックだけを変えても流体の計算結果は変わりません。中央から広がる煙の最大サイズと広がる速さは「区間 → 時間」で調整します。大きさが100%を超えると端の煙が切れる場合があります。": "Smoke types change both motion and appearance. Looks change the appearance using the same simulation. To control the maximum size and expansion speed of a center burst, open Timing → Fade. Sizes above 100% can clip at the edges.",
+  "終端フェード": "End fade",
+  "選択区間の後ろ何％を使って透明にするか指定します。0%なら追加のフェードはかかりません。元の最終コマは常に透明です。グラフと秒数は出力区間を示します。": "Fade to transparent over this percentage of the selected range. At 0%, the source fade applies by itself. The last source frame is always transparent. The graph and duration reflect the output range.",
+  "薄い煙から消す": "Fade thin smoke",
+  "「区間 → 時間」で調整します。終盤と切り出し区間の終端フェードで、密度の低い部分を先に薄くします。3Dの煙を読み出す位置も少しずらし、縦横にそろった筋を目立ちにくくします。0%にすると従来のフェードになります。以前の設定ファイルは0%で開きます。": "Use Timing → Fade to remove the least dense parts first as the smoke dissipates or reaches the end of a trimmed range. The app also offsets the volume samples slightly to reduce grid lines. Set to 0% for the original fade. Older settings open at 0%.",
+  "消え際の粒感": "Fade detail",
+  "「区間 → 時間」で調整します。消え際の煙の陰影と密度から、明るい筋や塊を残します。8ビット出力では薄い部分の濃淡を細かい点で表します。EXRには点を加えません。以前の設定ファイルは0%で開きます。": "Use Timing → Fade to retain bright wisps and puffs as the smoke dissipates. 8-bit exports use dithering to represent faint tones. EXR omits the dithering. Older settings open at 0%.",
+  "RGBの調整": "RGB controls",
+  "黒点以下を0、白点以上を1とし、その間にコントラストを適用します。ハイライトは明るい部分を滑らかに抽出します。R・G・Bは倍率を掛ける前のマスク表示です。カーソルを重ねると数値を確認できます。「発光」はRをα、Gを陰影、Bを暖色の発光として合成した参考表示です。": "Values at or below the black point become 0. Values at or above the white point become 1. Contrast shapes the values in between. Highlights isolate bright regions with a smooth falloff. R, G, and B show the masks before HDR gain. Hover for pixel values. Glow previews R as alpha, G as shading, and B as warm emission.",
+  "ゲームでの使い方": "Using sheets in a game",
+  "RGBマスクとEXRはsRGBをオフにして読み込みます。初期設定のGとBにはすでにαを掛けています。合成例は 背景 × (1 − R) ＋ 煙色 × G ＋ 発光色 × B です。PNG・TIFF・TGAは各チャンネルに指定したHDR倍率をシェーダーで掛けてください。EXRには倍率が含まれます。発光の色は書き込みません。": "Import RGB masks and EXR with sRGB disabled. By default G and B already include alpha. For example, composite with background × (1 − R) + smoke color × G + glow color × B. Apply per-channel HDR gain in your shader for PNG, TIFF, and TGA. EXR includes the gain. Choose the glow color in your shader.",
+  "発生源と放出時間": "Emitter and duration",
+  "「連続放出」では2コマ目から指定コマ数の間、発生源に煙を足します。放出を止めても、すでに出た煙は流れ続けます。幅・縦幅は画面に対する割合です。「一度に広がる」は旧GPU版の中央発生です。": "Continuous emission adds smoke from frame 2 for the specified duration. Existing smoke keeps moving when emission stops. Width and height are relative to the preview. Burst emits from the center once.",
+  "位置と塊": "Placement and puffs",
+  "「配置」で緑の発生源からオレンジの膨らみへ向かう流れを指定できます。番号をドラッグすると各塊の広がる先が変わります。点はTabで選び、矢印キーでも移動できます。位置は左下を0%とします。ガイドはシートに含まれません。": "Use Place to guide the smoke from the green emitter toward the orange puff center. Drag the numbered points to adjust each puff. Use Tab and the arrow keys to move a point with the keyboard. The bottom-left corner is 0%. Guides do not appear in the exported sheet.",
+  "膨らみ方": "Puff behavior",
+  "塊は推定到達時刻に合わせて密度と渦を加える演出です。風・浮力や点の近さで、位置がずれたり塊が重なったりします。0個にするとこの演出を止めます。画面端の煙は隣のコマにはみ出さないよう薄くします。": "Puffs add density and swirl around the estimated arrival time. Wind, buoyancy, and the spacing of control points can shift or overlap the puffs. Set the puff count to 0 to disable them. Smoke fades at tile edges to keep adjacent frames clear.",
+  "流体・ノイズ": "Simulation and noise",
+  "密度と速度を3D格子で計算します。自動計算をオフにすると、まとめて調整してから「再計算」を押せます。計算中は中止できます。格子を変えると細部や流れも変わります。高精細は再計算時に約3 GBのGPUメモリを使うことがあります。": "The app computes density and velocity on a 3D grid. Turn off Auto simulate to make several changes, then choose Recalculate. You can stop a running simulation. Changing the grid changes the flow and its detail. The High detail grid can use about 3 GB of GPU memory during recalculation.",
+  "風とノイズ": "Wind and noise",
+  "風向きは正面から見た向きです。四角の中をドラッグするか、横風と縦風の数値を変更します。風は煙全体を運び、密度と奥行きに応じて流れを変えます。乱流の模様はバリュー、パーリン、リッジ（筋）、ウォーリー（粒）の4種類です。": "Wind direction is shown from the front. Drag in the wind pad or enter horizontal and vertical wind values. Wind moves the whole volume and varies with density and depth. Choose from Value, Perlin, Ridged, and Worley noise.",
+  "時間・照明・画質": "Timing, lighting, and image",
+  "計算した立体の煙にすぐ反映されます。初期密度を上げると浮力にも影響します。見た目だけ濃くするには「画質」の「煙の濃さ」を上げます。スライダーをダブルクリックするとその値を初期化します。": "These settings update the computed volume immediately. Initial density also changes buoyancy. Use Smoke density under Image to darken the smoke without recalculating the flow. Double-click a slider to reset it.",
+  "Spaceで再生・停止、← →でコマ送り。下のグラフをドラッグしても移動できます。緑の線は放出期間（一度に広がる煙では拡大率）、オレンジの線は不透明度です。シート表示では、コマをクリックすると拡大します。": "Use Space to play or pause and the arrow keys to step. You can also scrub the graph. The green curve represents emission duration for plumes or size for bursts. The orange curve represents opacity. In Sheet view, select a frame to enlarge it.",
+  "書き出し": "Export",
+  "左上から右へ、行ごとに並べます。割り切れないコマ数の余白は空です。PNG・TIFF・TGAは各チャンネル8ビットで、カラーはストレートα、RGBマスクはリニア値です。TIFF・TGAは非圧縮です。EXRには倍率を含む値を非圧縮16ビット浮動小数点で保存します。再生fpsとガイドは含みません。": "Frames are arranged left to right, starting in the top-left corner. Unused cells stay blank. PNG, TIFF, and TGA use 8 bits per channel, with straight alpha for color and linear values for RGB masks. TIFF and TGA are uncompressed. EXR stores uncompressed 16-bit floating-point values with HDR gain applied. Exports omit playback speed and guides.",
+  "設定を残す": "Saving settings",
+  "設定をJSONで保存します。前のGPU版のJSONも読み込めます。GPUやドライバーによって煙の細部が異なることがあります。ブラウザーを閉じると、保存していない設定は失われます。": "Save settings as JSON. You can also load JSON from earlier GPU versions. Smoke detail may vary with the GPU and driver. Save any changes you want to keep before closing the page.",
+  "閉じる": "Close",
+  "透過PNGを書き出し中": "Exporting transparent PNG",
+  "キャンセル": "Cancel",
+  "操作するにはJavaScriptを利用できるブラウザーで開いてください。": "Open this page in a browser with JavaScript enabled.",
+  "言語": "Language",
+  "横位置": "Horizontal position",
+  "高さ": "Height",
+  "幅": "Width",
+  "縦幅": "Vertical size",
+  "放出時間": "Emission duration",
+  "塊の数": "Puff count",
+  "個": "puffs",
+  "塊の大きさ": "Puff size",
+  "塊の間隔": "Puff spacing",
+  "広がる速さ": "Spread speed",
+  "初期密度": "Initial density",
+  "噴き出す強さ": "Emission force",
+  "浮力": "Buoyancy",
+  "渦の強さ": "Vorticity",
+  "横風": "Horizontal wind",
+  "縦風": "Vertical wind",
+  "乱流の強さ": "Turbulence",
+  "模様の大きさ": "Noise scale",
+  "重ねる回数": "Octaves",
+  "層": "layers",
+  "初期形状の乱れ": "Initial distortion",
+  "変化の速さ": "Evolution speed",
+  "膨らむ速さ": "Expansion speed",
+  "消え始め": "Fade start",
+  "薄れる速さ": "Fade speed",
+  "縁のほどけ方": "Edge breakup",
+  "水平角": "Azimuth",
+  "仰角": "Elevation",
+  "主光の強さ": "Key strength",
+  "環境光": "Ambient strength",
+  "逆光の強さ": "Rim strength",
+  "影の濃さ": "Shadow density",
+  "煙の濃さ": "Smoke density",
+  "細部の起伏": "Volume detail",
+  "粒の細かさ": "Grain scale",
+  "露出": "Exposure",
+  "コントラスト": "Contrast",
+  "ガンマ": "Gamma",
+  "ぼかし・鮮明度": "Softness / sharpness",
+  "粒子感": "Image grain",
+  "カラー＋α PNG": "Color + alpha PNG",
+  "カラー＋α TIFF": "Color + alpha TIFF",
+  "カラー＋α TGA": "Color + alpha TGA",
+  "RGBマスク PNG": "RGB mask PNG",
+  "RGBマスク TIFF": "RGB mask TIFF",
+  "RGBマスク TGA": "RGB mask TGA",
+  "不透明度 α": "Opacity α",
+  "陰影 × α": "Shading × α",
+  "ハイライト × α": "Highlights × α",
+  "影 × α": "Shadows × α",
+  "輝度のみ": "Luminance only",
+  "赤 × α": "Red × α",
+  "緑 × α": "Green × α",
+  "青 × α": "Blue × α",
+  "陰影": "Shading",
+  "ハイライト": "Highlights",
+  "影": "Shadows",
+  "輝度": "Luminance",
+  "赤": "Red",
+  "緑": "Green",
+  "青": "Blue",
+  "黒点": "Black point",
+  "白点": "White point",
+  "HDR倍率": "HDR gain",
+  "一時停止": "Pause",
+  "中止": "Stop",
+  "GPUを利用できません": "GPU unavailable",
+  "流体計算中  {percent}%": "Simulating… {percent}%",
+  "流体の変更は未反映": "Flow changes pending",
+  "{vendor}   ·   {grid}³   ·   計算済み": "{vendor} · {grid}³ · Ready",
+  "GPUを準備中…": "Initializing GPU…",
+  "再計算前の流れを表示中": "Showing the previous simulation",
+  "「再計算」を押してください": "Select Recalculate to update the flow.",
+  "計算できませんでした。格子を小さくして再計算してください。": "Choose a smaller grid and try again.",
+  "描画に失敗しました。": "Preview rendering failed.",
+  "{min}〜{max} の範囲に調整しました": "Enter a value between {min} and {max}.",
+  "{channel} に入れる値": "Source for {channel}",
+  "煙のタイプを変更しました。Ctrl＋Z で戻せます": "Smoke type changed. Press Ctrl+Z to undo.",
+  "設定を読み込みました": "Settings loaded.",
+  "Smoke 64 GPU で保存した設定ファイルを選んでください": "Choose a settings JSON saved by Smoke Studio or Smoke 64 GPU.",
+  "初期設定に戻しました。Ctrl＋Z で取り消せます": "Defaults restored. Press Ctrl+Z to undo.",
+  "{format}を書き出し中": "Exporting {format}",
+  "{format}のダウンロードを開始しました": "Downloading {format}.",
+  "書き出しをキャンセルしました": "Export canceled.",
+  "書き出せませんでした。サイズを小さくして再度お試しください。": "Export failed. Choose a smaller frame size and try again.",
+  "塊 {number}": "Puff {number}",
+  "{point}　横 {x}%　高さ {y}%": "{point} · X {x}% · Y {y}%",
+  "元 2〜{end} コマ・{seconds} 秒": "Source frames 2–{end} · {seconds} s",
+  "消え方": "Dissipation",
+  "放出": "Emission",
+  "配置を終える": "Finish placement",
+  "到達が遅いため、塊が見えにくくなります。「流体」で噴き出す強さを上げてください。": "The smoke reaches the puffs late. Increase Emission force in Flow.",
+  "塊を作らず、立ちのぼる筋だけを流します。": "A rising trail with zero puffs.",
+  "画面の番号を動かすと、塊ごとに広がる先を変えられます。": "Drag the numbered points to guide each puff.",
+  "個別配置した点は「塊の間隔」を変えても動きません。": "Puff spacing applies to points that have not been moved manually.",
+  "{point}を動かす": "Move {point}",
+  "元 {frame}": "Source {frame}",
+  "{seconds} 秒": "{seconds} s",
+  "{frames}コマ　{cols}列 × {rows}行": "{frames} frames · {cols} × {rows}",
+  "　余白{extra}": " · {extra} empty",
+  "選んだ範囲を1フレームずつ書き出します。": "Export each frame in the selected range.",
+  "選んだ範囲から{frames}フレームを等間隔で書き出します。": "Export {frames} frames evenly spaced across the selected range.",
+  "WebGPU対応のGPUが必要です。PCのEdgeかChromeで、ハードウェアアクセラレーションを有効にして開いてください。": "A WebGPU-capable GPU is required. Enable hardware acceleration in desktop Edge or Chrome.",
+  "GPUとの接続が切れました。設定を保存し、再読込して格子を小さくしてください。": "GPU connection lost. Save your settings, reload the page, and choose a smaller grid.",
+  "GPUエラー。設定を保存してページを再読込してください。": "GPU error. Save your settings and reload the page.",
+  "GPUから煙の密度を読み込めませんでした。": "Could not read smoke density from the GPU.",
+  "総フレーム": "Total frames",
+  "使うフレーム": "Frame range",
+  "スタートスケール": "Start scale",
+  "開始と終了を含む範囲から、総フレーム数で指定した2〜64枚を等間隔に取り出します。端数の時刻は3Dの密度を補間します。「全区間」で範囲を元に戻せます。": "Sample 2–64 output frames evenly across the range, including the start and end. The app interpolates 3D density at fractional frames. Select Full range to reset the range.",
+  "中央から一度に広がる煙の、元の1フレーム目のサイズです。90%なら最大サイズの90%から膨らみます。切り出し位置と終端フェードはそのままです。": "Sets the size of a burst on the first source frame. At 90%, the smoke starts at 90% of its maximum size. The range and end fade keep their current values.",
+  "{format}を書き出す": "Export {format}"
+};
+
+let language = 'ja';
+const localeBindings = [];
+function tr(source, values = {}) {
+  const text = language === 'en' ? (english[source] ?? source) : source;
+  return text.replace(/\{(\w+)\}/g, (token, name) => values[name] ?? token);
+}
+function bindLabels(root) {
+  const bind = (source, write, numericLabel = false) => {
+    const key = source.trim();
+    if (Object.hasOwn(english, key)) {
+      const start = source.slice(0, source.indexOf(key));
+      const end = source.slice(start.length + key.length);
+      localeBindings.push(() => write(start + tr(key) + end));
+    } else if (numericLabel) {
+      const unit = key.match(/^(.+) (%|°|×|EV|コマ|個|層)$/);
+      if (unit && Object.hasOwn(english, unit[1]))
+        localeBindings.push(() =>
+          write(language === 'ja' ? source : tr(unit[1]) + ' (' + tr(unit[2]) + ')'),
+        );
+    }
+  };
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const text = node;
+    if (!text.parentElement.closest('script, style, noscript'))
+      bind(text.data, (value) => (text.data = value));
+  }
+  for (const el of root.querySelectorAll('[aria-label], [title], meta[name="description"]'))
+    for (const name of ['aria-label', 'title', 'content']) {
+      const value = el.getAttribute(name);
+      if (value) bind(value, (text) => el.setAttribute(name, text), name === 'aria-label');
+    }
+}
+function preferredLanguage() {
+  const query = new URLSearchParams(location.search).get('lang');
+  if (query === 'ja' || query === 'en') return query;
+  try {
+    const saved = localStorage.getItem('smoke-studio.language');
+    if (saved === 'ja' || saved === 'en') return saved;
+  } catch {} // Storage may be disabled, including for local HTML.
+  return /^ja\b/i.test(navigator.language) ? 'ja' : 'en';
+}
+function applyLanguage(value, save = false) {
+  language = value === 'en' ? 'en' : 'ja';
+  document.documentElement.lang = language;
+  document.getElementById('language').value = language;
+  for (const write of localeBindings) write();
+  if (save) {
+    try {
+      localStorage.setItem('smoke-studio.language', language);
+    } catch {}
+    if (location.protocol === 'https:' || location.protocol === 'http:') {
+      const url = new URL(location.href);
+      url.searchParams.set('lang', language);
+      history.replaceState(history.state, '', url);
+    }
+  }
+}
+// Error prefixes remain in the source language so an active error can be translated on a switch.
+function localizedError(error) {
+  if (language === 'ja') return error;
+  for (const prefix of errorMessages)
+    if (error.startsWith(prefix)) return tr(prefix) + error.slice(prefix.length);
+  return error;
+}
+const errorMessages = [
+  'WebGPU対応のGPUが必要です。PCのEdgeかChromeで、ハードウェアアクセラレーションを有効にして開いてください。',
+  'GPUとの接続が切れました。設定を保存し、再読込して格子を小さくしてください。',
+  'GPUエラー。設定を保存してページを再読込してください。',
+  'GPUから煙の密度を読み込めませんでした。',
+  '計算できませんでした。格子を小さくして再計算してください。',
+  '描画に失敗しました。',
+];
+
+'use strict';
 // Keep color/data/exr stable for Smoke Studio v4 recipe compatibility.
 const formats = Object.freeze({
   color: { label: 'カラー＋α PNG', ext: 'png', channels: 4 },
@@ -2915,7 +3327,7 @@ for (const el of document.querySelectorAll('[data-icon]')) el.innerHTML = icon(e
 function toast(msg, ms = 3200) {
   const b = $('toast');
   b.hidden = false;
-  b.textContent = msg;
+  b.textContent = tr(msg);
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => (b.hidden = true), ms);
 }
@@ -2942,7 +3354,7 @@ function seek(f) {
   $('num').textContent = String(f + 1).padStart(2, '0');
   $('total').textContent = r.frames;
   const time = source(f, r) + 1;
-  $('srcFrame').textContent = '元 ' + (Number.isInteger(time) ? time : time.toFixed(1));
+  $('srcFrame').textContent = tr('元 {frame}', { frame: Number.isInteger(time) ? time : time.toFixed(1) });
   $('needle').style.left = (100 * f) / (r.frames - 1) + '%';
   $('seek').max = r.frames;
   $('seek').value = f + 1;
@@ -2991,7 +3403,7 @@ function setFps(v) {
   recipe.fps = v;
   seconds();
   $('fps').value = v;
-  $('length').textContent = (recipe.frames / v).toFixed(2) + ' 秒';
+  $('length').textContent = tr('{seconds} 秒', { seconds: (recipe.frames / v).toFixed(2) });
   syncTime();
 }
 for (const [key, f] of Object.entries(formats)) $('format').add(new Option(f.label, key));
@@ -3001,12 +3413,13 @@ function specs() {
     h = rows(r),
     extra = w * h - r.frames;
   $('layout').textContent =
-    r.frames + 'コマ　' + w + '列 × ' + h + '行' + (extra ? '　余白' + extra : '');
+    tr('{frames}コマ　{cols}列 × {rows}行', { frames: r.frames, cols: w, rows: h }) +
+    (extra ? tr('　余白{extra}', { extra }) : '');
   $('dims').value = w * r.tile + ' × ' + h * r.tile + ' px';
   $('format').value = r.format;
-  $('download').lastChild.textContent = formats[r.format].label + 'を書き出す';
+  $('download').lastChild.textContent = tr('{format}を書き出す', { format: tr(formats[r.format].label) });
   $('screen').style.setProperty('--ratio', ui.sheet ? w / h : 1);
-  $('length').textContent = (r.frames / r.fps).toFixed(2) + ' 秒';
+  $('length').textContent = tr('{seconds} 秒', { seconds: (r.frames / r.fps).toFixed(2) });
   seek(ui.frame);
   syncTime();
 }
@@ -3028,20 +3441,16 @@ function controls() {
     trim.style.setProperty(k === 'from' ? '--in' : '--out', (100 * (r[k] - 1)) / (r.seq - 1) + '%');
   }
   $('countNum').value = r.frames;
-  $('span').value = used + 'コマ';
-  $('seq').value = r.seq;
   $('presets').value = r.type;
   $('look').value = r.look;
   $('duration').max = $('durationValue').max = r.seq - 2;
   updateNumber('duration');
   for (const n of [24, 64]) pressed($('quick' + n), n === r.frames);
-  pressed($('omit'), r.from === 13 && r.to === 76 && r.seq === 76);
-  pressed($('entire'), r.from === 1 && r.to === r.seq && r.initial === 0);
-  pressed($('large'), r.from === 1 && r.initial > 0);
+  pressed($('entire'), r.from === 1 && r.to === r.seq);
   $('hint').textContent =
     used === r.frames
-      ? '1コマずつ、そのまま書き出します。'
-      : used + 'コマ分の動きを等間隔で' + r.frames + 'コマにします。';
+      ? tr('選んだ範囲を1フレームずつ書き出します。')
+      : tr('選んだ範囲から{frames}フレームを等間隔で書き出します。', { frames: r.frames });
   drawControl('initial', r.initial);
   drawControl('tail', r.tail);
   seconds();
@@ -3075,12 +3484,6 @@ for (const [id, lo, hi] of [
   $(id).oninput = (e) => set(+e.target.value);
   bindNumber($(id + 'Num'), () => recipe[id], set, lo, hi);
 }
-$('seq').oninput = (e) => {
-  const n = Number(e.target.value),
-    r = recipe;
-  const end = r.to === r.seq ? n : Math.min(n, r.to);
-  editCut({ seq: n, to: end, from: Math.min(r.from, end - 1) });
-};
 for (const n of [24, 64]) $('quick' + n).onclick = () => editCut({ frames: n });
 bindNumber(
   $('countNum'),
@@ -3089,9 +3492,7 @@ bindNumber(
   2,
   64,
 );
-$('entire').onclick = () => editCut({ from: 1, to: recipe.seq, initial: 0, tail: 0 }, true);
-$('omit').onclick = () => editCut({ seq: 76, from: 13, to: 76, initial: 0, tail: 0, frames: 64 }, true);
-$('large').onclick = () => editCut({ from: 1, to: recipe.seq, initial: 90, tail: 0 }, true);
+$('entire').onclick = () => editCut({ from: 1, to: recipe.seq }, true);
 function field(parent, key, title, lo, hi, unit, get, set) {
   const box = document.createElement('div');
   box.className = 'adjustment';
@@ -3133,7 +3534,7 @@ function drawControl(k, v) {
 field(
   'cutFields',
   'initial',
-  '初期サイズ',
+  'スタートスケール',
   0,
   100,
   '%',
@@ -3155,7 +3556,7 @@ function play(active) {
   ui.play = active && !ui.busy && !exportJob;
   if (ui.play && ui.frame === recipe.frames - 1) seek(0);
   syncTime();
-  $('toggle').setAttribute('aria-label', ui.play ? '一時停止' : '再生');
+  $('toggle').setAttribute('aria-label', tr(ui.play ? '一時停止' : '再生'));
   $('toggle').firstElementChild.innerHTML = icon(ui.play ? 'pause' : 'play');
 }
 function go(f) {
@@ -3184,30 +3585,30 @@ function status() {
   $('download').disabled = ui.busy || outdated;
   $('calculate').disabled = bad || !ready;
   $('toggle').disabled = ui.busy;
-  $('calculate').textContent = calc ? '中止' : '再計算';
+  $('calculate').textContent = tr(calc ? '中止' : '再計算');
   $('bar').style.width = (calc ? calc.percent : 0) + '%';
   const text = bad
-    ? 'GPUを利用できません'
+    ? tr('GPUを利用できません')
     : !ready
-      ? 'GPUを準備中'
+      ? tr('GPUを準備中')
       : calc
-        ? '流体計算中  ' + calc.percent + '%'
+        ? tr('流体計算中  {percent}%', { percent: calc.percent })
         : outdated
-          ? '流体の変更は未反映'
-          : engine.vendor + '   ·   ' + sim.recipe.grid + '³   ·   計算済み';
+          ? tr('流体の変更は未反映')
+          : tr('{vendor}   ·   {grid}³   ·   計算済み', { vendor: engine.vendor, grid: sim.recipe.grid });
   $('status').textContent = text;
   $('status').classList.toggle('pending', outdated || bad || !!calc);
   $('busy').classList.toggle('subtle', !!sim && !bad);
   $('busy').hidden = !(ui.busy || outdated);
   $('busy').textContent = bad
-    ? fatal
+    ? localizedError(fatal)
     : !ready
-      ? 'GPUを準備中…'
+      ? tr('GPUを準備中…')
       : calc
-        ? '流体計算中  ' + calc.percent + '%'
+        ? tr('流体計算中  {percent}%', { percent: calc.percent })
         : sim
-          ? '再計算前の流れを表示中'
-          : '「再計算」を押してください';
+          ? tr('再計算前の流れを表示中')
+          : tr('「再計算」を押してください');
 }
 function fail(error) {
   fatal = String(error);
@@ -3340,7 +3741,7 @@ function loop(now) {
   if (!pending && !ui.busy && !exportJob && ui.draw) {
     ui.draw = false;
     pending = draw(epoch)
-      .catch((e) => fail('描画に失敗しました。' + e.message))
+      .catch((e) => fail('描画に失敗しました。 ' + e.message))
       .finally(() => {
         pending = null;
         inspect();
@@ -3419,7 +3820,7 @@ function bindNumber(el, get, set, lo, hi, div = 1) {
       return;
     }
     const v = Math.min(hi, Math.max(lo, n));
-    if (v !== n) toast(lo / div + '〜' + hi / div + ' の範囲に調整しました');
+    if (v !== n) toast(tr('{min}〜{max} の範囲に調整しました', { min: lo / div, max: hi / div }));
     set(v);
   };
   el.onkeydown = (e) => {
@@ -3552,12 +3953,12 @@ let editing = 2;
 const channelKeys = ['black', 'white', 'power', 'gain'];
 function channelPanel() {
   const ch = recipe.ch[editing];
-  $('mapTitle').textContent = 'RGB'[editing] + ' に入れる値';
+  $('mapTitle').textContent = tr('{channel} に入れる値', { channel: 'RGB'[editing] });
   $('signal').value = ch.kind;
   const short = ['不透明度', '陰影', 'ハイライト', '影', '輝度', '赤', '緑', '青'];
   for (let j = 0; j < 3; j++) {
     const card = $('card' + j);
-    card.querySelector('span').textContent = short[recipe.ch[j].kind];
+    card.querySelector('span').textContent = tr(short[recipe.ch[j].kind]);
     pressed(card, j === editing);
   }
   $('pack').style.setProperty('--accent', ['#ff868f', '#7de3ae', '#87b5ff'][editing]);
@@ -3773,7 +4174,7 @@ $('download').onclick = async () => {
     p = document.querySelector('progress');
   const r = { ...recipe };
   p.value = 0;
-  $('job').querySelector('h2').textContent = formats[r.format].label + 'を書き出し中';
+  $('job').querySelector('h2').textContent = tr('{format}を書き出し中', { format: tr(formats[r.format].label) });
   $('job').showModal();
   try {
     if (pending) await pending;
@@ -3794,7 +4195,7 @@ $('download').onclick = async () => {
         '.' +
         formats[r.format].ext,
     );
-    toast(formats[r.format].label + 'のダウンロードを開始しました');
+    toast(tr('{format}のダウンロードを開始しました', { format: tr(formats[r.format].label) }));
   } catch (e) {
     toast(
       ctrl.signal.aborted
@@ -3842,6 +4243,16 @@ document.addEventListener('keydown', (e) => {
 document.addEventListener('visibilitychange', syncTime);
 
 document.addEventListener('DOMContentLoaded', async () => {
+  bindLabels(document.documentElement);
+  applyLanguage(preferredLanguage());
+  $('language').onchange = (e) => {
+    applyLanguage(e.currentTarget.value, true);
+    controls();
+    showGuide();
+    status();
+    $('toggle').setAttribute('aria-label', tr(ui.play ? '一時停止' : '再生'));
+    $('toast').hidden = true;
+  };
   apply(defaults);
   tab('cut');
   view('smoke');
@@ -3858,26 +4269,25 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 let placing = false;
 const marks = ['srcMark', 'dstMark', ...markKeys];
-const nameOf = ['発生源', '膨らみ', ...markKeys.map((k, i) => '塊 ' + (i + 1))];
+function pointLabel(index) {
+  if (index < 2) return tr(index === 0 ? '発生源' : '膨らみ');
+  return tr('塊 {number}', { number: index - 1 });
+}
 function locate(el, x, y) {
   el.style.left = x + '%';
   el.style.top = 100 - y + '%';
   el.dataset.x = x;
   el.dataset.y = y;
   el.classList.toggle('left', x > 70);
-  el.title = el.dataset.label + '　横 ' + x.toFixed(1) + '%　高さ ' + y.toFixed(1) + '%';
+  el.title = tr('{point}　横 {x}%　高さ {y}%', { point: el.dataset.label, x: x.toFixed(1), y: y.toFixed(1) });
 }
 function seconds() {
-  $('seconds').value =
-    '元 2〜' +
-    (recipe.duration + 1) +
-    ' コマ・' +
-    (
-      Array.from({ length: recipe.frames }, (_, i) => Math.round(source(i, recipe))).filter(
-        (t) => t > 0 && t <= recipe.duration,
-      ).length / recipe.fps
-    ).toFixed(2) +
-    ' 秒';
+  const included = Array.from({ length: recipe.frames }, (_, i) => Math.round(source(i, recipe)))
+    .filter((t) => t > 0 && t <= recipe.duration).length;
+  $('seconds').value = tr('元 2〜{end} コマ・{seconds} 秒', {
+    end: recipe.duration + 1,
+    seconds: (included / recipe.fps).toFixed(2),
+  });
 }
 function showGuide() {
   const r = recipe,
@@ -3890,25 +4300,30 @@ function showGuide() {
   const cl = document.querySelector('[data-page=cloud]');
   cl.disabled = !r.plume;
   if (!r.plume && !$('cloud').hidden) tab('emitter');
-  document.querySelector('#time h2').firstChild.textContent = r.plume ? '消え方 ' : '膨らみと消え方 ';
-  document.querySelector('.legend span').textContent = r.plume ? '放出' : '大きさ';
+  document.querySelector('#time h2').firstChild.textContent = tr(r.plume ? '消え方' : '膨らみと消え方') + ' ';
+  document.querySelector('.legend span').textContent = tr(r.plume ? '放出' : '大きさ');
   $('editBtn').disabled = !r.plume;
   pressed($('editBtn'), show);
   for (const b of document.querySelectorAll('.edit')) {
     pressed(b, show);
-    b.lastChild.textContent = show ? '配置を終える' : '画面で配置';
+    b.lastChild.textContent = tr(show ? '配置を終える' : '画面で配置');
   }
   seconds();
   $('even').disabled = !markKeys.some((k) => r[k] !== null);
   const arrives = 1 + p.L / (0.066 * (0.25 + (0.75 * r.impulse) / 100));
-  $('ballnote').textContent =
+  $('ballnote').textContent = tr(
     arrives > recipe.seq * 0.76 && r.count
       ? '到達が遅いため、塊が見えにくくなります。「流体」で噴き出す強さを上げてください。'
       : r.count === 0
         ? '塊を作らず、立ちのぼる筋だけを流します。'
         : $('even').disabled
           ? '画面の番号を動かすと、塊ごとに広がる先を変えられます。'
-          : '個別配置した点は「塊の間隔」を変えても動きません。';
+          : '個別配置した点は「塊の間隔」を変えても動きません。');
+  marks.forEach((id, j) => {
+    const marker = $(id);
+    marker.dataset.label = pointLabel(j);
+    marker.setAttribute('aria-label', tr('{point}を動かす', { point: marker.dataset.label }));
+  });
   if (!show) return;
   const a = r.originX + ' ' + (100 - r.originY),
     b = r.bloomX + ' ' + (100 - r.bloomY);
@@ -3945,8 +4360,6 @@ marks.forEach((id, j) => {
   const b = document.createElement('button');
   b.id = id;
   b.className = 'dot' + (j < 2 ? ' anchor' : '');
-  b.dataset.label = nameOf[j];
-  b.setAttribute('aria-label', nameOf[j] + 'を動かす');
   b.textContent = j < 2 ? '' : String(j - 1);
   $('handles').appendChild(b);
   b.onpointerdown = (e) => {

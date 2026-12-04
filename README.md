@@ -2,13 +2,13 @@
 
 Smoke Studioは、煙の動きと見た目をブラウザーで調整し、ゲーム用のテクスチャシートを作るツールです。処理は端末内で完結します。
 
-[Smoke Studioを開く](https://deeee5.github.io/smoke-studio/) · [使い方を動画で見る（字幕付き・MP4）](https://deeee5.github.io/smoke-studio/docs/tutorial.mp4)
+[日本語で開く](https://deeee5.github.io/smoke-studio/?lang=ja) · [Open in English](https://deeee5.github.io/smoke-studio/?lang=en) · [Quick start](#quick-start-in-english) · [使い方を動画で見る（字幕付き・MP4）](https://deeee5.github.io/smoke-studio/docs/tutorial.mp4)
 
 ## 操作動画
 
 https://github.com/user-attachments/assets/72f965b8-d135-4376-bc08-f40e4e8a4154
 
-立ちのぼる煙の配置から64コマのPNGを書き出すまで。約29秒、日本語字幕付きです。
+立ちのぼる煙の配置から64コマのPNGを書き出すまで。約29秒、日本語字幕付きです。切り出し画面は撮影時の表示です。
 
 ![中央から広がる煙をSmoke Studioでプレビュー](docs/overview.png)
 
@@ -22,7 +22,7 @@ https://github.com/user-attachments/assets/72f965b8-d135-4376-bc08-f40e4e8a4154
 
 ### 2. 使う区間とコマ数を決める
 
-`区間 → 切り出し` で開始・終了と出力コマ数を指定します。元の煙から序盤を省きたいときは **12コマ飛ばす** を押すと、76コマのうち13〜76コマを使います。**24** を選ぶと、同じ区間から24コマを等間隔に取り出せます。
+`区間 → 切り出し` で開始・終了と **総フレーム** を指定します。**24** または **64** を押すと、選んだ範囲から指定のフレーム数を等間隔で取り出します。**全区間** は開始・終了を元に戻します。中央から広がる煙では **スタートスケール** で元の1フレーム目のサイズを0〜100%の範囲で調整できます。
 
 `区間 → 時間` では、薄れる速さや消え際に残る粒感を調整できます。**薄い煙から消す** を上げると、終盤は密度の低い煙から薄くなり、縦横の筋も目立ちにくくなります。下の再生ボタンとタイムラインで結果を確認します。
 
@@ -60,3 +60,12 @@ https://github.com/user-attachments/assets/72f965b8-d135-4376-bc08-f40e4e8a4154
 | Apple GPU | Appleシリコン搭載Macで、ブラウザーとOSがWebGPUに対応している構成で利用可能。本ツールでの実機確認は未実施 |
 
 同じGPUでも、OS・ドライバー・ブラウザーの組み合わせによって利用できない場合があります。PC版EdgeまたはChromeでハードウェアアクセラレーションを有効にしてください。内蔵GPUや計算が重い環境では「軽量 96³」から試してください。GPUが使えない環境では煙を計算できません。
+
+## Quick start in English
+
+1. Open [Smoke Studio in English](https://deeee5.github.io/smoke-studio/?lang=en). Use the language menu in the top right to switch at any time.
+2. Choose a smoke type. For a rising plume, use **Place** to move the emitter and puff center.
+3. Open **Timing → Trim** to select the range and total frames. For a burst, **Start scale** sets its size on the first source frame. Use the orange controls under **Timing → Fade** to adjust dissipation.
+4. Select **Sheet** to check the layout and export. At 64 frames of 512 × 512 px, the sheet is 4096 × 4096 px. Choose PNG, TIFF, TGA, or OpenEXR.
+
+Smoke Studio requires a WebGPU-capable browser and GPU. The smoke is simulated on your device. CPU simulation is unavailable.
