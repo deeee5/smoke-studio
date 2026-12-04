@@ -30,7 +30,7 @@ https://github.com/user-attachments/assets/72f965b8-d135-4376-bc08-f40e4e8a4154
 
 ### 3. プレビューと書き出し
 
-**シート** で全コマの並びを確認し、右下で **カラー＋α PNG** と **512 × 512 px** を選んで書き出します。64コマなら **8列 × 8行、4096 × 4096 px** です。コマは左上から右へ並び、行末で次の行に進みます。調整を続けたいときは **設定を保存** でJSONを残せます。
+**シートをプレビュー** を押すと、今の出力設定で仮シートがボタンの下に表示されます。右下で **カラー＋α PNG** と **512 × 512 px** を選んで書き出します。64コマなら **8列 × 8行、4096 × 4096 px** です。コマは左上から右へ並び、行末で次の行に進みます。調整を続けたいときは **設定を保存** でJSONを残せます。
 
 ![8列×8行のシートと、右下の書き出し設定](docs/sheet.png)
 
@@ -66,6 +66,6 @@ https://github.com/user-attachments/assets/72f965b8-d135-4376-bc08-f40e4e8a4154
 1. Open [Smoke Studio in English](https://deeee5.github.io/smoke-studio/?lang=en). Use the language menu in the top right to switch at any time.
 2. Choose a smoke type and look under **Setup & export → Basics**. For a rising plume, use **Place** to move the emitter and puff center.
 3. In **Basics**, set the playback range and choose a 2×2, 3×3, 4×4, or 8×8 sheet, or enter the output frame count. For a burst, **Start scale** sets its size on the first source frame. Use the orange controls under **Setup & export → Fade** to adjust dissipation.
-4. Select **Sheet** to check the layout and export. At 64 frames of 512 × 512 px, the sheet is 4096 × 4096 px. Choose PNG, TIFF, TGA, or OpenEXR.
+4. Select **Preview sheet** to check the current export in the panel, then export. At 64 frames of 512 × 512 px, the sheet is 4096 × 4096 px. Choose PNG, TIFF, TGA, or OpenEXR.
 
 Smoke Studio requires a WebGPU-capable browser and GPU. The smoke is simulated on your device. CPU simulation is unavailable.
