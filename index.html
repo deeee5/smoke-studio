@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xmiL9EPUaYXJVqNGdaoOTBSSVWJaqaijmpfc1pKPX9k='; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-v9JHB4sD2AeDlzmscF5fHgq06+KGI6bQxZaPwsZdijs='; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smoke Studio | Smoke VFX Texture Simulator</title>
 <meta name="description" content="WebGPUで3Dの煙を作り、ゲーム用の透過テクスチャシートとRGBマスクを書き出すツールです。">
@@ -1800,7 +1800,7 @@ body[data-view='split'] #keys {
    <label class="row" for="seed">シード <span class="seedwrap"><input type="number" min="0" max="65535" id="seed"><button type="button" id="shuffle">ランダム</button></span></label>
   </div>
   <div id="time" class="pane mint" hidden><h2>膨らみと消え方 <small>即時反映</small></h2>
-   <div class="sliders"></div><p>消え始めは元の長さに対する割合です。「消え際の粒感」を上げると、薄くなる煙の中に細かな濃淡が残ります。0%で従来の消え方に戻ります。</p></div>
+   <div class="sliders"></div><p>「薄い煙から消す」は、終盤で密度の低い部分を先に薄くします。「消え際の粒感」で残る煙の濃淡を調整します。</p></div>
   <div id="light" class="pane gold" hidden>
     <h2>光と影 <small>即時反映</small></h2>
     <div class="row colors"><label>主光 <input id="keyColor" type="color"></label>
@@ -1833,7 +1833,7 @@ body[data-view='split'] #keys {
 <dialog id="help"><h2>使い方</h2>
 <dl>
 <dt>動作環境</dt><dd>端末のGPUをWebGPU経由で使います。CPUに切り替えて煙を計算する機能はありません。<ul><li>NVIDIA GeForce：RTX 3060 Ti（Windows版Edge）で確認済み</li><li>AMD Radeon、Intel Arc・内蔵GPU、Apple GPU：WebGPU対応の構成が必要です。本ツールでの実機確認は未実施です。</li></ul>OS・ドライバー・ブラウザーによって動作が異なります。PC版EdgeまたはChromeでハードウェアアクセラレーションを有効にしてください。内蔵GPUや計算が重い環境では「軽量 96³」から試してください。</dd>
-<dt>煙のタイプとルック</dt><dd>タイプを変えると流れと見た目が切り替わります。ルックだけを変えても流体の計算結果は変わりません。中央から広がる煙の最大サイズと広がる速さは「区間 → 時間」で調整します。大きさが100%を超えると端の煙が切れる場合があります。</dd><dt>使う区間</dt><dd>開始と終了を含む区間から2〜64コマを等間隔に取り出します。端数の時刻は3Dの密度を補間します。元の長さを変えると流れを再計算します。「12コマ飛ばす」は76コマ計算して13〜76をそのまま使います。「大きく開始」は元の1コマ目から初期サイズ90%で表示します。</dd><dt>終端フェード</dt><dd>選択区間の後ろ何％を使って透明にするか指定します。0%なら追加のフェードはかかりません。元の最終コマは常に透明です。グラフと秒数は出力区間を示します。</dd><dt>消え際の粒感</dt><dd>「区間 → 時間」で調整します。消え際の煙の陰影と密度から、明るい筋や塊を残します。8ビット出力では薄い部分の濃淡を細かい点で表します。EXRには点を加えません。以前の設定ファイルは0%で開きます。</dd><dt>RGBの調整</dt><dd>黒点以下を0、白点以上を1とし、その間にコントラストを適用します。ハイライトは明るい部分を滑らかに抽出します。R・G・Bは倍率を掛ける前のマスク表示です。カーソルを重ねると数値を確認できます。「発光」はRをα、Gを陰影、Bを暖色の発光として合成した参考表示です。</dd><dt>ゲームでの使い方</dt><dd>RGBマスクとEXRはsRGBをオフにして読み込みます。初期設定のGとBにはすでにαを掛けています。合成例は 背景 × (1 − R) ＋ 煙色 × G ＋ 発光色 × B です。PNG・TIFF・TGAは各チャンネルに指定したHDR倍率をシェーダーで掛けてください。EXRには倍率が含まれます。発光の色は書き込みません。</dd><dt>発生源と放出時間</dt><dd>「連続放出」では2コマ目から指定コマ数の間、発生源に煙を足します。放出を止めても、すでに出た煙は流れ続けます。幅・縦幅は画面に対する割合です。「一度に広がる」は旧GPU版の中央発生です。</dd><dt>位置と塊</dt><dd>「配置」で緑の発生源からオレンジの膨らみへ向かう流れを指定できます。番号をドラッグすると各塊の広がる先が変わります。点はTabで選び、矢印キーでも移動できます。位置は左下を0%とします。ガイドはシートに含まれません。</dd><dt>膨らみ方</dt><dd>塊は推定到達時刻に合わせて密度と渦を加える演出です。風・浮力や点の近さで、位置がずれたり塊が重なったりします。0個にするとこの演出を止めます。画面端の煙は隣のコマにはみ出さないよう薄くします。</dd><dt>流体・ノイズ</dt><dd>密度と速度を3D格子で計算します。自動計算をオフにすると、まとめて調整してから「再計算」を押せます。計算中は中止できます。格子を変えると細部や流れも変わります。高精細は再計算時に約3 GBのGPUメモリを使うことがあります。</dd><dt>風とノイズ</dt><dd>風向きは正面から見た向きです。四角の中をドラッグするか、横風と縦風の数値を変更します。風は煙全体を運び、密度と奥行きに応じて流れを変えます。乱流の模様はバリュー、パーリン、リッジ（筋）、ウォーリー（粒）の4種類です。</dd><dt>時間・照明・画質</dt><dd>計算した立体の煙にすぐ反映されます。初期密度を上げると浮力にも影響します。見た目だけ濃くするには「画質」の「煙の濃さ」を上げます。スライダーをダブルクリックするとその値を初期化します。</dd><dt>プレビュー</dt><dd>Spaceで再生・停止、← →でコマ送り。下のグラフをドラッグしても移動できます。緑の線は放出期間（一度に広がる煙では拡大率）、オレンジの線は不透明度です。シート表示では、コマをクリックすると拡大します。</dd>
+<dt>煙のタイプとルック</dt><dd>タイプを変えると流れと見た目が切り替わります。ルックだけを変えても流体の計算結果は変わりません。中央から広がる煙の最大サイズと広がる速さは「区間 → 時間」で調整します。大きさが100%を超えると端の煙が切れる場合があります。</dd><dt>使う区間</dt><dd>開始と終了を含む区間から2〜64コマを等間隔に取り出します。端数の時刻は3Dの密度を補間します。元の長さを変えると流れを再計算します。「12コマ飛ばす」は76コマ計算して13〜76をそのまま使います。「大きく開始」は元の1コマ目から初期サイズ90%で表示します。</dd><dt>終端フェード</dt><dd>選択区間の後ろ何％を使って透明にするか指定します。0%なら追加のフェードはかかりません。元の最終コマは常に透明です。グラフと秒数は出力区間を示します。</dd><dt>薄い煙から消す</dt><dd>「区間 → 時間」で調整します。終盤と切り出し区間の終端フェードで、密度の低い部分を先に薄くします。3Dの煙を読み出す位置も少しずらし、縦横にそろった筋を目立ちにくくします。0%にすると従来のフェードになります。以前の設定ファイルは0%で開きます。</dd><dt>消え際の粒感</dt><dd>「区間 → 時間」で調整します。消え際の煙の陰影と密度から、明るい筋や塊を残します。8ビット出力では薄い部分の濃淡を細かい点で表します。EXRには点を加えません。以前の設定ファイルは0%で開きます。</dd><dt>RGBの調整</dt><dd>黒点以下を0、白点以上を1とし、その間にコントラストを適用します。ハイライトは明るい部分を滑らかに抽出します。R・G・Bは倍率を掛ける前のマスク表示です。カーソルを重ねると数値を確認できます。「発光」はRをα、Gを陰影、Bを暖色の発光として合成した参考表示です。</dd><dt>ゲームでの使い方</dt><dd>RGBマスクとEXRはsRGBをオフにして読み込みます。初期設定のGとBにはすでにαを掛けています。合成例は 背景 × (1 − R) ＋ 煙色 × G ＋ 発光色 × B です。PNG・TIFF・TGAは各チャンネルに指定したHDR倍率をシェーダーで掛けてください。EXRには倍率が含まれます。発光の色は書き込みません。</dd><dt>発生源と放出時間</dt><dd>「連続放出」では2コマ目から指定コマ数の間、発生源に煙を足します。放出を止めても、すでに出た煙は流れ続けます。幅・縦幅は画面に対する割合です。「一度に広がる」は旧GPU版の中央発生です。</dd><dt>位置と塊</dt><dd>「配置」で緑の発生源からオレンジの膨らみへ向かう流れを指定できます。番号をドラッグすると各塊の広がる先が変わります。点はTabで選び、矢印キーでも移動できます。位置は左下を0%とします。ガイドはシートに含まれません。</dd><dt>膨らみ方</dt><dd>塊は推定到達時刻に合わせて密度と渦を加える演出です。風・浮力や点の近さで、位置がずれたり塊が重なったりします。0個にするとこの演出を止めます。画面端の煙は隣のコマにはみ出さないよう薄くします。</dd><dt>流体・ノイズ</dt><dd>密度と速度を3D格子で計算します。自動計算をオフにすると、まとめて調整してから「再計算」を押せます。計算中は中止できます。格子を変えると細部や流れも変わります。高精細は再計算時に約3 GBのGPUメモリを使うことがあります。</dd><dt>風とノイズ</dt><dd>風向きは正面から見た向きです。四角の中をドラッグするか、横風と縦風の数値を変更します。風は煙全体を運び、密度と奥行きに応じて流れを変えます。乱流の模様はバリュー、パーリン、リッジ（筋）、ウォーリー（粒）の4種類です。</dd><dt>時間・照明・画質</dt><dd>計算した立体の煙にすぐ反映されます。初期密度を上げると浮力にも影響します。見た目だけ濃くするには「画質」の「煙の濃さ」を上げます。スライダーをダブルクリックするとその値を初期化します。</dd><dt>プレビュー</dt><dd>Spaceで再生・停止、← →でコマ送り。下のグラフをドラッグしても移動できます。緑の線は放出期間（一度に広がる煙では拡大率）、オレンジの線は不透明度です。シート表示では、コマをクリックすると拡大します。</dd>
 <dt>書き出し</dt><dd>左上から右へ、行ごとに並べます。割り切れないコマ数の余白は空です。PNG・TIFF・TGAは各チャンネル8ビットで、カラーはストレートα、RGBマスクはリニア値です。TIFF・TGAは非圧縮です。EXRには倍率を含む値を非圧縮16ビット浮動小数点で保存します。再生fpsとガイドは含みません。</dd>
 <dt>設定を残す</dt><dd>設定をJSONで保存します。前のGPU版のJSONも読み込めます。GPUやドライバーによって煙の細部が異なることがあります。ブラウザーを閉じると、保存していない設定は失われます。</dd>
 </dl><button id="closeHelp">閉じる</button></dialog>
@@ -2027,6 +2027,7 @@ const groups = {
     ['fade', '消え始め', 7, 80, 24],
     ['decay', '薄れる速さ', 35, 250, 100],
     ['breakup', '縁のほどけ方', 0, 250, 100],
+    ['densityFade', '薄い煙から消す', 0, 100, 80],
     ['fadeDetail', '消え際の粒感', 0, 150, 80],
     ['opacity', '不透明度', 5, 100, 100],
   ],
@@ -2123,6 +2124,7 @@ function validate(obj) {
   if (obj?.version === 3) obj = { ...obj, ...extraConfig, type: obj.plume ? 'rise' : 'standard' };
   // Preserve the original look when loading settings saved before fade detail.
   if (obj.fadeDetail === undefined) obj = { ...obj, fadeDetail: 0 };
+  if (obj.densityFade === undefined) obj = { ...obj, densityFade: 0 };
   checkExtra(obj);
   if (
     !obj ||
@@ -2364,7 +2366,9 @@ function uniforms(r, i, fit = 1) {
   v[43] = r.seq - 1;
   v[143] = r.fine * 0.01;
   // Only act on the falling envelope, including a trimmed interval's fade.
-  v[144] = r.fadeDetail * 0.01 * (1 - smooth(0, 0.38, endFade(t, r)));
+  const fade = endFade(t, r);
+  v[144] = r.fadeDetail * 0.01 * (1 - smooth(0, 0.38, fade));
+  v[145] = r.densityFade * 0.01 * (1 - smooth(0, 0.62, fade));
   r.ch.forEach((c, j) => {
     v.set([c.kind, c.black / 100, c.white / 100, c.power * 0.01], 128 + j * 4);
     v[140 + j] = c.gain;
@@ -4273,6 +4277,14 @@ fn shade(@builtin(global_invocation_id) id:vec3u){
  let env=.09*param.v[6].y+.24*param.v[6].z*exp(-o.y);
  textureStore(dst,id,vec4f(k*mass,env*mass,0.,mass));
 }
+// Rotate the noise coordinates away from the simulation's grid axes.
+fn fadeSampleOffset(pos:vec3f,t:f32)->vec3f{
+ let p=pos*DOMAIN;
+ let q=vec3f(dot(p,vec3f(.36,.48,-.8)),dot(p,vec3f(-.8,.6,0.)),dot(p,vec3f(.48,.64,.6)));
+ let broad=noise(19.*q+vec3f(1.3,-.8,.9)*t).xyz;
+ let fine=noise(41.*q.yzx-vec3f(.6,1.3,.8)*t).xyz;
+ return broad+.3*fine;
+}
 @group(0) @binding(12) var<storage,read_write> color:array<vec4f>;
 @compute @workgroup_size(8,8)
 fn ray(@builtin(global_invocation_id) id:vec3u){
@@ -4283,6 +4295,7 @@ fn ray(@builtin(global_invocation_id) id:vec3u){
  let t=param.v[0].y/param.v[10].w;
  if(any(abs(xy)>vec2f(DOMAIN*.51)) || param.v[7].x==0.){color[i]=vec4f(0.);return;}
  let step=.54/n();
+ let densityFade=param.v[36].y;
  let K=step*DOMAIN*param.v[4].y;
  var z=1.-step*.5;
  var trans=1.;var illum=vec2f(0.);
@@ -4292,8 +4305,19 @@ fn ray(@builtin(global_invocation_id) id:vec3u){
     if(tr(q).w<.00001){z-=step*1.87;continue;}
     let v=(q-.5)*DOMAIN*frequency+vec3f(0.,-1.3*t,1.2*t);
     let grain=(noise(v)+.57*noise(v.zxy*2.14+2.*t)+.32*noise(v*4.39-2.*t))*param.v[6].w;
-    let f=tr(q+grain.xyz*.0033);
-    let da=1.-exp(-K*f.w*max(.05,1.+.25*grain.w));
+    var samplePosition=q+grain.xyz*.0033;
+    if(densityFade>0.){
+       // Vary the read position smoothly in space and time during the fade.
+       samplePosition+=fadeSampleOffset(q,t)*(2.8*densityFade/n());
+    }
+    let f=tr(samplePosition);
+    var mass=f.w;
+    if(densityFade>0.){
+       let relativeDensity=mass/max(.25,param.v[1].x);
+       let keep=smoothstep(.025,.33+.23*densityFade,relativeDensity);
+       mass*=mix(1.,keep,densityFade);
+    }
+    let da=1.-exp(-K*mass*max(.05,1.+.25*grain.w));
     illum+=trans*da*f.xy/(f.w+.000001);
     trans*=1.-da;z-=step;
  }
