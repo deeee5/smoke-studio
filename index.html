@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BVqiJHoXXNX3bKCUxbDbzgrm0/RDPRC3t9jycFVvKjY='; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Jts7bDh770j9EGIbjYpPlXktQW9HkEDzLakM6C78mbA='; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smoke Studio | Smoke VFX Texture Simulator</title>
 <meta name="description" content="WebGPUで3Dの煙を作り、ゲーム用の透過テクスチャシートとRGBマスクを書き出すツールです。">
@@ -518,8 +518,7 @@ h2 i svg {
 #fps:focus {
   outline: none;
 }
-.adjustment input[type='range'],
-#sourceSeek {
+.adjustment input[type='range'] {
   appearance: none;
   width: 100%;
   margin: 0;
@@ -528,8 +527,7 @@ h2 i svg {
   background: linear-gradient(to right, var(--accent) var(--stop), #46545b var(--stop)) center/100% 4px
     no-repeat;
 }
-.adjustment input::-webkit-slider-thumb,
-#sourceSeek::-webkit-slider-thumb {
+.adjustment input::-webkit-slider-thumb {
   appearance: none;
   width: 14px;
   height: 14px;
@@ -1422,13 +1420,14 @@ body:not([data-view='smoke']) .swatches {
   font-size: 16px;
 }
 #trim {
-  height: 24px;
+  height: 42px;
   position: relative;
-  margin: 8px 8px 0;
+  margin: 0 14px;
 }
 #trim > div {
   position: absolute;
-  inset: 9px 0;
+  inset: 26px 0 auto;
+  height: 6px;
   border-radius: 3px;
   background: linear-gradient(
     to right,
@@ -1441,24 +1440,77 @@ body:not([data-view='smoke']) .swatches {
 #trim input {
   position: absolute;
   appearance: none;
-  inset: 0 -7px;
-  width: calc(100% + 14px);
   margin: 0;
-  pointer-events: none;
+  padding: 0;
+  border: 0;
   background: none;
+  touch-action: none;
 }
-#trim input::-webkit-slider-thumb {
+/* Range grips sit just outside the selected span, even for adjacent frames. */
+#trim :is(#from, #to) {
+  top: 18px;
+  height: 22px;
+  width: calc(100% + 14px);
+  pointer-events: none;
+  z-index: 1;
+}
+#trim #from { left: -14px; }
+#trim #to { left: 0; }
+#trim :is(#from, #to)::-webkit-slider-thumb {
   appearance: none;
   width: 14px;
-  height: 21px;
+  height: 22px;
   border-radius: 5px;
   pointer-events: auto;
   cursor: ew-resize;
   background: #184436;
   border: 2px solid var(--mint);
 }
-#trim input:focus {
-  z-index: 1;
+/* The native seek input covers only the selected interval. Its visible
+   marker follows fractional playback times on the full source timeline. */
+#trim #sourceSeek {
+  top: 0;
+  left: calc(var(--in) - 10px);
+  width: calc(var(--out) - var(--in) + 20px);
+  height: 42px;
+  opacity: 0;
+  cursor: ew-resize;
+}
+#sourceSeek::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 42px;
+}
+.playhead {
+  position: absolute;
+  left: var(--playhead);
+  top: 2px;
+  width: 16px;
+  height: 36px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 2;
+  filter: drop-shadow(0 1px 2px #000b);
+}
+.playhead::before,
+#sourcePosition::before {
+  content: '';
+  display: block;
+  height: 16px;
+  background: #f2fbff;
+  border-radius: 3px;
+  clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%);
+}
+.playhead::after {
+  content: '';
+  position: absolute;
+  inset: 14px 7px 0;
+  background: #f2fbff;
+}
+#sourceSeek:focus-visible + .playhead {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 .outCount button {
   margin-right: 5px;
@@ -1756,23 +1808,22 @@ html[lang="en"] #time .adjustment label {
 .range-actions {
   margin-top: 7px;
 }
-.source-scrub {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) 4ch;
-  gap: 10px;
+.playback-label,
+#sourcePosition {
+  display: inline-flex;
   align-items: center;
-  margin-top: 5px;
-  font-size: 13px;
-  color: var(--muted);
+  gap: 8px;
 }
 #sourcePosition {
-  text-align: right;
-  color: var(--mint);
+  gap: 4px;
+  min-width: calc(4ch + 12px);
+  color: #f2fbff;
   font: 13px var(--mono);
 }
-#sourceSeek {
-  min-width: 0;
-  cursor: ew-resize;
+#sourcePosition::before {
+  width: 8px;
+  height: 9px;
+  border-radius: 1px;
 }
 .range-actions #trim {
   flex: 1;
@@ -1906,7 +1957,7 @@ html[lang="en"] #time .adjustment label {
  </div>
  <div class="bro" role="group" aria-label="再生フレーム">
    <div class="range-heading">
-     <span>再生フレーム</span>
+     <span class="playback-label">再生フレーム <span id="sourcePosition" aria-hidden="true"></span></span>
      <div class="pair">
      <label for="fromNum">開始 <input id="fromNum" type="number" min="1"></label>
      <label for="toNum">終了 <input id="toNum" type="number" min="2"></label>
@@ -1914,15 +1965,12 @@ html[lang="en"] #time .adjustment label {
    </div>
    <div class="range-actions">
      <div id="trim"><div></div>
-     <input id="from" aria-label="開始コマ" type="range" min="1">
+       <input id="from" aria-label="開始コマ" type="range" min="1">
        <input id="to" aria-label="終了コマ" type="range" min="1">
+       <input id="sourceSeek" type="range" min="1" max="72" step="1" aria-label="現在の再生フレーム">
+       <span class="playhead" aria-hidden="true"></span>
      </div>
      <button id="resetRange" type="button" aria-label="再生フレームをリセット">リセット</button>
-   </div>
-   <div class="source-scrub">
-     <label for="sourceSeek">現在</label>
-     <input id="sourceSeek" type="range" min="1" max="72" step="1" aria-label="現在の再生フレーム">
-     <span id="sourcePosition" aria-hidden="true"></span>
    </div>
  </div>
  <div class="row outCount">
@@ -2023,7 +2071,7 @@ html[lang="en"] #time .adjustment label {
 <dialog id="help"><h2>使い方</h2>
 <dl>
 <dt>動作環境</dt><dd>端末のGPUをWebGPU経由で使います。CPUに切り替えて煙を計算する機能はありません。<ul><li>NVIDIA GeForce：RTX 3060 Ti（Windows版Edge）で確認済み</li><li>AMD Radeon、Intel Arc・内蔵GPU、Apple GPU：WebGPU対応の構成が必要です。本ツールでの実機確認は未実施です。</li></ul>OS・ドライバー・ブラウザーによって動作が異なります。PC版EdgeまたはChromeでハードウェアアクセラレーションを有効にしてください。内蔵GPUや計算が重い環境では「軽量 96³」から試してください。</dd>
-<dt>煙のタイプとルック</dt><dd>「設定・出力 → 基本」で煙のタイプとルックを選べます。タイプを変えると流れと見た目が切り替わります。ルックだけを変えても流体の計算結果は変わりません。中央から広がる煙の最大サイズと広がる速さは「設定・出力 → 時間」で調整します。大きさが100%を超えると端の煙が切れる場合があります。</dd><dt>再生・出力フレーム</dt><dd>初期範囲は1〜72で、元の64フレーム目から透明です。「現在」をドラッグすると範囲を変えずに1フレームずつ確認できます。開始と終了を含む範囲から、出力フレーム数で指定した2〜64枚を等間隔に取り出します。端数の時刻は3Dの密度を補間します。バー横の「リセット」で再生範囲を元に戻せます。</dd><dt>スタートスケール</dt><dd>中央から一度に広がる煙の、元の1フレーム目のサイズです。90%なら最大サイズの90%から膨らみます。切り出し位置と終端フェードはそのままです。</dd><dt>終端フェード</dt><dd>選択区間の後ろ何％を使って透明にするか指定します。0%なら追加のフェードはかかりません。元の最終コマは常に透明です。グラフと秒数は出力区間を示します。</dd><dt>薄い煙から消す</dt><dd>「設定・出力 → 時間」で調整します。終盤と切り出し区間の終端フェードで、密度の低い部分を先に薄くします。3Dの煙を読み出す位置も少しずらし、縦横にそろった筋を目立ちにくくします。0%にすると従来のフェードになります。以前の設定ファイルは0%で開きます。</dd><dt>RGBの調整</dt><dd>黒点以下を0、白点以上を1とし、その間にコントラストを適用します。ハイライトは明るい部分を滑らかに抽出します。R・G・Bは倍率を掛ける前のマスク表示です。カーソルを重ねると数値を確認できます。「発光」はRをα、Gを陰影、Bを暖色の発光として合成した参考表示です。</dd><dt>ゲームでの使い方</dt><dd>RGBマスクとEXRはsRGBをオフにして読み込みます。初期設定のGとBにはすでにαを掛けています。合成例は 背景 × (1 − R) ＋ 煙色 × G ＋ 発光色 × B です。PNG・TIFF・TGAは各チャンネルに指定したHDR倍率をシェーダーで掛けてください。EXRには倍率が含まれます。発光の色は書き込みません。</dd><dt>発生源と放出時間</dt><dd>「連続放出」では2コマ目から指定コマ数の間、発生源に煙を足します。放出を止めても、すでに出た煙は流れ続けます。幅・縦幅は画面に対する割合です。「一度に広がる」は旧GPU版の中央発生です。</dd><dt>位置と塊</dt><dd>「配置」で緑の発生源からオレンジの膨らみへ向かう流れを指定できます。番号をドラッグすると各塊の広がる先が変わります。点はTabで選び、矢印キーでも移動できます。位置は左下を0%とします。ガイドはシートに含まれません。</dd><dt>膨らみ方</dt><dd>塊は推定到達時刻に合わせて密度と渦を加える演出です。風・浮力や点の近さで、位置がずれたり塊が重なったりします。0個にするとこの演出を止めます。画面端の煙は隣のコマにはみ出さないよう薄くします。</dd><dt>流体・ノイズ</dt><dd>密度と速度を3D格子で計算します。自動計算をオフにすると、まとめて調整してから「再計算」を押せます。計算中は中止できます。格子を変えると細部や流れも変わります。高精細は再計算時に約3 GBのGPUメモリを使うことがあります。</dd><dt>風とノイズ</dt><dd>風向きは正面から見た向きです。四角の中をドラッグするか、横風と縦風の数値を変更します。風は煙全体を運び、密度と奥行きに応じて流れを変えます。乱流の模様はバリュー、パーリン、リッジ（筋）、ウォーリー（粒）の4種類です。</dd><dt>時間・照明・画質</dt><dd>計算した立体の煙にすぐ反映されます。初期密度を上げると浮力にも影響します。見た目だけ濃くするには「画質」の「煙の濃さ」を上げます。スライダーをダブルクリックするとその値を初期化します。</dd><dt>プレビュー</dt><dd>Spaceで再生・停止、← →でコマ送り。下のグラフをドラッグしても移動できます。緑の線は放出期間（一度に広がる煙では拡大率）、オレンジの線は不透明度です。シート表示では、コマをクリックすると拡大します。</dd>
+<dt>煙のタイプとルック</dt><dd>「設定・出力 → 基本」で煙のタイプとルックを選べます。タイプを変えると流れと見た目が切り替わります。ルックだけを変えても流体の計算結果は変わりません。中央から広がる煙の最大サイズと広がる速さは「設定・出力 → 時間」で調整します。大きさが100%を超えると端の煙が切れる場合があります。</dd><dt>再生・出力フレーム</dt><dd>初期範囲は1〜72で、元の64フレーム目から透明です。範囲バーの白いつまみをドラッグすると範囲を変えずに1フレームずつ確認できます。開始と終了を含む範囲から、出力フレーム数で指定した2〜64枚を等間隔に取り出します。端数の時刻は3Dの密度を補間します。バー横の「リセット」で再生範囲を元に戻せます。</dd><dt>スタートスケール</dt><dd>中央から一度に広がる煙の、元の1フレーム目のサイズです。90%なら最大サイズの90%から膨らみます。切り出し位置と終端フェードはそのままです。</dd><dt>終端フェード</dt><dd>選択区間の後ろ何％を使って透明にするか指定します。0%なら追加のフェードはかかりません。元の最終コマは常に透明です。グラフと秒数は出力区間を示します。</dd><dt>薄い煙から消す</dt><dd>「設定・出力 → 時間」で調整します。終盤と切り出し区間の終端フェードで、密度の低い部分を先に薄くします。3Dの煙を読み出す位置も少しずらし、縦横にそろった筋を目立ちにくくします。0%にすると従来のフェードになります。以前の設定ファイルは0%で開きます。</dd><dt>RGBの調整</dt><dd>黒点以下を0、白点以上を1とし、その間にコントラストを適用します。ハイライトは明るい部分を滑らかに抽出します。R・G・Bは倍率を掛ける前のマスク表示です。カーソルを重ねると数値を確認できます。「発光」はRをα、Gを陰影、Bを暖色の発光として合成した参考表示です。</dd><dt>ゲームでの使い方</dt><dd>RGBマスクとEXRはsRGBをオフにして読み込みます。初期設定のGとBにはすでにαを掛けています。合成例は 背景 × (1 − R) ＋ 煙色 × G ＋ 発光色 × B です。PNG・TIFF・TGAは各チャンネルに指定したHDR倍率をシェーダーで掛けてください。EXRには倍率が含まれます。発光の色は書き込みません。</dd><dt>発生源と放出時間</dt><dd>「連続放出」では2コマ目から指定コマ数の間、発生源に煙を足します。放出を止めても、すでに出た煙は流れ続けます。幅・縦幅は画面に対する割合です。「一度に広がる」は旧GPU版の中央発生です。</dd><dt>位置と塊</dt><dd>「配置」で緑の発生源からオレンジの膨らみへ向かう流れを指定できます。番号をドラッグすると各塊の広がる先が変わります。点はTabで選び、矢印キーでも移動できます。位置は左下を0%とします。ガイドはシートに含まれません。</dd><dt>膨らみ方</dt><dd>塊は推定到達時刻に合わせて密度と渦を加える演出です。風・浮力や点の近さで、位置がずれたり塊が重なったりします。0個にするとこの演出を止めます。画面端の煙は隣のコマにはみ出さないよう薄くします。</dd><dt>流体・ノイズ</dt><dd>密度と速度を3D格子で計算します。自動計算をオフにすると、まとめて調整してから「再計算」を押せます。計算中は中止できます。格子を変えると細部や流れも変わります。高精細は再計算時に約3 GBのGPUメモリを使うことがあります。</dd><dt>風とノイズ</dt><dd>風向きは正面から見た向きです。四角の中をドラッグするか、横風と縦風の数値を変更します。風は煙全体を運び、密度と奥行きに応じて流れを変えます。乱流の模様はバリュー、パーリン、リッジ（筋）、ウォーリー（粒）の4種類です。</dd><dt>時間・照明・画質</dt><dd>計算した立体の煙にすぐ反映されます。初期密度を上げると浮力にも影響します。見た目だけ濃くするには「画質」の「煙の濃さ」を上げます。スライダーをダブルクリックするとその値を初期化します。</dd><dt>プレビュー</dt><dd>Spaceで再生・停止、← →でコマ送り。下のグラフをドラッグしても移動できます。緑の線は放出期間（一度に広がる煙では拡大率）、オレンジの線は不透明度です。シート表示では、コマをクリックすると拡大します。</dd>
 <dt>シートをプレビュー</dt><dd>「設定・出力 → 基本」のボタンで、現在の出力設定に沿った仮シートを表示します。設定を変えたらもう一度押してください。EXRの明るさは画面表示用に調整します。</dd><dt>書き出し</dt><dd>左上から右へ、行ごとに並べます。割り切れないコマ数の余白は空です。PNG・TIFF・TGAは各チャンネル8ビットで、カラーはストレートα、RGBマスクはリニア値です。TIFF・TGAは非圧縮です。EXRには倍率を含む値を非圧縮16ビット浮動小数点で保存します。再生fpsとガイドは含みません。</dd>
 <dt>設定を残す</dt><dd>設定をJSONで保存します。前のGPU版のJSONも読み込めます。GPUやドライバーによって煙の細部が異なることがあります。ブラウザーを閉じると、保存していない設定は失われます。</dd>
 </dl><button id="closeHelp">閉じる</button></dialog>
@@ -2305,12 +2353,11 @@ const english = {
   "{format}を書き出す": "Export {format}",
   "「設定・出力 → 基本」で煙のタイプとルックを選べます。タイプを変えると流れと見た目が切り替わります。ルックだけを変えても流体の計算結果は変わりません。中央から広がる煙の最大サイズと広がる速さは「設定・出力 → 時間」で調整します。大きさが100%を超えると端の煙が切れる場合があります。": "Choose a smoke type and look under Setup & export → Basics. Smoke types change both motion and appearance. Looks change the appearance using the same simulation. To control the maximum size and expansion speed of a center burst, open Setup & export → Fade. Sizes above 100% can clip at the edges.",
   "「設定・出力 → 時間」で調整します。終盤と切り出し区間の終端フェードで、密度の低い部分を先に薄くします。3Dの煙を読み出す位置も少しずらし、縦横にそろった筋を目立ちにくくします。0%にすると従来のフェードになります。以前の設定ファイルは0%で開きます。": "Use Setup & export → Fade to remove the least dense parts first as the smoke dissipates or reaches the end of a trimmed range. The app also offsets the volume samples slightly to reduce grid lines. Set to 0% for the original fade. Older settings open at 0%.",
-  "初期範囲は1〜72で、元の64フレーム目から透明です。「現在」をドラッグすると範囲を変えずに1フレームずつ確認できます。開始と終了を含む範囲から、出力フレーム数で指定した2〜64枚を等間隔に取り出します。端数の時刻は3Dの密度を補間します。バー横の「リセット」で再生範囲を元に戻せます。": "The default range is 1–72. Source frame 64 and later are transparent. Drag Current to inspect each source frame without changing the range. Sample 2–64 output frames evenly across the range, including the start and end. The app interpolates 3D density at fractional frames. Use Reset beside the range bar to restore the full range.",
+  "初期範囲は1〜72で、元の64フレーム目から透明です。範囲バーの白いつまみをドラッグすると範囲を変えずに1フレームずつ確認できます。開始と終了を含む範囲から、出力フレーム数で指定した2〜64枚を等間隔に取り出します。端数の時刻は3Dの密度を補間します。バー横の「リセット」で再生範囲を元に戻せます。": "The default range is 1–72. Source frame 64 and later are transparent. Drag the white playhead on the range bar to inspect each source frame without changing the range. Sample 2–64 output frames evenly across the range, including the start and end. The app interpolates 3D density at fractional frames. Use Reset beside the range bar to restore the full range.",
   "設定・出力": "Setup & export",
   "基本": "Basics",
   "煙のスタイル": "Smoke style",
   "タイプ": "Type",
-  "現在": "Current",
   "現在の再生フレーム": "Current playback frame",
   "再生フレーム": "Playback frames",
   "出力フレーム": "Output frames",
@@ -3520,7 +3567,7 @@ function seek(f) {
   scrub.max = r.to;
   scrub.value = Math.round(time);
   scrub.setAttribute('aria-valuetext', String(frame));
-  scrub.style.setProperty('--stop', (100 * (scrub.value - r.from)) / (r.to - r.from) + '%');
+  $('trim').style.setProperty('--playhead', (100 * (time - 1)) / (r.seq - 1) + '%');
   $('sourcePosition').textContent = frame;
   $('needle').style.left = (100 * f) / (r.frames - 1) + '%';
   $('seek').max = r.frames;
@@ -4292,6 +4339,10 @@ $('repeat').onclick = () => {
   ui.loop = !ui.loop;
   syncTime();
   pressed($('repeat'), ui.loop);
+};
+$('sourceSeek').onpointerdown = () => {
+  play(false);
+  if (ui.sheet) mode(false);
 };
 $('sourceSeek').oninput = (e) => {
   const time = Number(e.target.value);

@@ -22,7 +22,7 @@ https://github.com/user-attachments/assets/72f965b8-d135-4376-bc08-f40e4e8a4154
 
 ### 2. 使う区間とコマ数を決める
 
-**再生フレーム** のバーまたは開始・終了欄で範囲を選びます。初期範囲は1〜72で、元の64フレーム目から透明です。**現在** をドラッグすると範囲を変えずに1フレームずつ確認できます。バー横の **リセット** で開始・終了が元に戻ります。**出力フレーム** では **2×2・3×3・4×4・8×8** を選ぶか、2〜64を手入力できます。中央から広がる煙では **スタートスケール** で元の1フレーム目のサイズを指定できます。
+**再生フレーム** のバーまたは開始・終了欄で範囲を選びます。初期範囲は1〜72で、元の64フレーム目から透明です。範囲バーの **白いつまみ** をドラッグすると範囲を変えずに1フレームずつ確認できます。バー横の **リセット** で開始・終了が元に戻ります。**出力フレーム** では **2×2・3×3・4×4・8×8** を選ぶか、2〜64を手入力できます。中央から広がる煙では **スタートスケール** で元の1フレーム目のサイズを指定できます。
 
 `設定・出力 → 時間` では、消え始めや薄れる速さを調整できます。**薄い煙から消す** を上げると、終盤は密度の低い煙から薄くなり、縦横の筋も目立ちにくくなります。下の再生ボタンとタイムラインで結果を確認します。
 
@@ -65,7 +65,7 @@ https://github.com/user-attachments/assets/72f965b8-d135-4376-bc08-f40e4e8a4154
 
 1. Open [Smoke Studio in English](https://deeee5.github.io/smoke-studio/?lang=en). Use the language menu in the top right to switch at any time.
 2. Choose a smoke type and look under **Setup & export → Basics**. For a rising plume, use **Place** to move the emitter and puff center.
-3. In **Basics**, set the playback range and choose a 2×2, 3×3, 4×4, or 8×8 sheet, or enter the output frame count. The default range is 1–72, with source frames 64–72 transparent. Drag **Current** to inspect individual source frames. For a burst, **Start scale** sets its size on the first source frame. Use the orange controls under **Setup & export → Fade** to adjust dissipation.
+3. In **Basics**, set the playback range and choose a 2×2, 3×3, 4×4, or 8×8 sheet, or enter the output frame count. The default range is 1–72, with source frames 64–72 transparent. Drag the **white playhead** on the range bar to inspect individual source frames. For a burst, **Start scale** sets its size on the first source frame. Use the orange controls under **Setup & export → Fade** to adjust dissipation.
 4. Select **Preview sheet** to check the current export in the panel, then export. At 64 frames of 512 × 512 px, the sheet is 4096 × 4096 px. Choose PNG, TIFF, TGA, or OpenEXR.
 
 Smoke Studio requires a WebGPU-capable browser and GPU. The smoke is simulated on your device. CPU simulation is unavailable.
