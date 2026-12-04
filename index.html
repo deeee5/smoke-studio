@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xKx+DFP0LkWpHc3yka4MZNPttlI3pmAFFrzgeC3tFvI='; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hJjb6aypHpOP3vli3CRli+VzZNvTVr1RJi5sHyppykM='; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smoke Studio | Smoke VFX Texture Simulator</title>
 <meta name="description" content="WebGPUで3Dの煙を作り、ゲーム用の透過テクスチャシートとRGBマスクを書き出すツールです。">
@@ -1845,7 +1845,7 @@ html[lang="en"] #time .adjustment label {
    <h2>煙のスタイル</h2>
    <div class="style-options">
      <label for="presets">タイプ</label><select id="presets" aria-label="煙のタイプ"><option value="standard">中央から広がる煙</option><option value="soft">丸く膨らむ煙</option><option value="curl">激しく渦巻く煙</option><option value="rise">下から立ちのぼる煙</option><option value="ribbon">細い煙の筋</option><option value="diagonal">左下から斜めに</option><option value="drift">横に流れる煙</option><option value="mist">立ちのぼる霧</option><option value="ember">夕焼けの光</option><option value="ice">青紫の光</option></select>
-     <label for="look">ルック</label><select id="look"><option value="base">タイプの初期値</option><option value="air">淡い霧</option><option value="ink">黒煙</option><option value="chalk">粒の細かい粉煙</option><option value="hot">夕日の光</option><option value="ice">青紫の光</option><option value="custom" disabled>手動調整</option></select>
+     <label for="look">ルック</label><select id="look"><option value="base">デフォルト</option><option value="air">淡い霧</option><option value="ink">黒煙</option><option value="chalk">粒の細かい粉煙</option><option value="hot">夕日の光</option><option value="ice">青紫の光</option><option value="custom" disabled>手動調整</option></select>
    </div>
  </div>
  <div class="bro" role="group" aria-label="再生フレーム">
@@ -2030,7 +2030,7 @@ const english = {
   "時間": "Fade",
   "照明": "Lighting",
   "画質": "Image",
-  "タイプの初期値": "Preset default",
+  "デフォルト": "Default",
   "淡い霧": "Light mist",
   "黒煙": "Black smoke",
   "粒の細かい粉煙": "Fine powder",
