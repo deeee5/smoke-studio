@@ -1,0 +1,4363 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zGgEq9SueK5a8+3pceevBZammN71e51czdOcUrjDv/M='; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smoke Studio | Smoke VFX Texture Simulator</title>
+<meta name="description" content="WebGPUで3Dの煙を作り、ゲーム用の透過テクスチャシートとRGBマスクを書き出すツールです。">
+<style>* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: dark;
+  --base: #101416;
+  --panel: #1c2226;
+  --line: #343e44;
+  --muted: #acbbc2;
+  --mint: #8ce7cb;
+  --peach: #ffa976;
+  --purple: #c0b4ff;
+  --mono: Consolas, monospace;
+}
+body {
+  margin: 0;
+  color: #edf2f3;
+  background: var(--base);
+  font:
+    14px 'Segoe UI',
+    'Yu Gothic UI',
+    Meiryo,
+    sans-serif;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button,
+select {
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+}
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 12px;
+  height: 36px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+button:hover,
+select:hover {
+  background-color: #344149;
+}
+button:active {
+  opacity: 0.78;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: wait;
+}
+:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+}
+i,
+i > svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+i > svg {
+  stroke: currentColor;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+header,
+main {
+  max-width: 1632px;
+  margin: auto;
+  padding-inline: clamp(14px, 2.2vw, 36px);
+}
+header,
+.identity,
+nav,
+.tools,
+.mode,
+.swatches,
+.transport,
+.controls,
+.legend,
+h2,
+.row,
+#spins,
+.number {
+  display: flex;
+  align-items: center;
+}
+header,
+.tools,
+.row {
+  justify-content: space-between;
+}
+header {
+  height: 74px;
+}
+h1 {
+  font-size: 24px;
+  font-weight: 650;
+  letter-spacing: -1px;
+  margin: 0 0 2px 8px;
+}
+h1 span {
+  color: var(--mint);
+  margin-left: 3px;
+}
+.desc {
+  margin-left: 18px;
+  border-left: 1px solid var(--line);
+  padding-left: 18px;
+  color: var(--muted);
+}
+nav {
+  gap: 5px;
+  color: #cfdbde;
+}
+#helpBtn {
+  margin-left: 8px;
+  border: 1px solid #51616a;
+  border-radius: 50%;
+  height: 26px;
+  width: 26px;
+  font-weight: bold;
+}
+main {
+  display: grid;
+  grid-template-columns: minmax(460px, 1fr) clamp(345px, 31vw, 420px);
+  gap: 18px;
+  height: calc(100dvh - 74px);
+  min-height: 550px;
+  padding-bottom: 22px;
+}
+#viewer,
+aside {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 13px;
+  overflow: hidden;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.tools {
+  padding: 11px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.mode,
+#spins {
+  background: #11171a;
+  border-radius: 8px;
+  padding: 3px;
+}
+.mode button {
+  color: var(--muted);
+  height: 31px;
+}
+.mode [aria-pressed='true'] {
+  background: #344047;
+  color: white;
+}
+.swatches {
+  gap: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+[data-bg] {
+  width: 21px;
+  height: 21px;
+  padding: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #ffffff30;
+}
+.swatches [aria-pressed='true'] {
+  outline: 2px solid var(--mint);
+  outline-offset: 3px;
+}
+.swatches [data-bg='0'] {
+  background: #161b20;
+}
+.swatches [data-bg='1'] {
+  background: #e2e2e2;
+}
+.swatches [data-bg='2'] {
+  background: conic-gradient(#90969a 25%, #485059 0 50%, #90969a 0 75%, #485059 0);
+}
+#stage {
+  min-height: 0;
+  flex: 1;
+  container-type: size;
+  display: grid;
+  place-items: center;
+  position: relative;
+  background:
+    radial-gradient(#253035 0.75px, transparent 0.85px) center/16px 16px,
+    #121719;
+}
+#screen {
+  width: min(100cqw - 36px, 100cqh - 34px, 1024px);
+  aspect-ratio: 1;
+  position: relative;
+  box-shadow:
+    0 0 0 1px #30383e,
+    0 6px 24px #0003;
+}
+#art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #161b20;
+}
+#screen b {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+  border: solid #71828b;
+  border-width: 1px 0 0 1px;
+  left: -1px;
+  top: -1px;
+}
+#screen b:nth-of-type(2) {
+  left: auto;
+  right: -1px;
+  transform: rotate(90deg);
+}
+#screen b:nth-of-type(3) {
+  left: auto;
+  right: -1px;
+  top: auto;
+  bottom: -1px;
+  transform: rotate(180deg);
+}
+#screen b:nth-of-type(4) {
+  top: auto;
+  bottom: -1px;
+  transform: rotate(-90deg);
+}
+#selection {
+  position: absolute;
+  width: 12.5%;
+  height: 12.5%;
+  border: 2px solid var(--mint);
+  pointer-events: none;
+}
+#busy,
+#toast {
+  padding: 12px 22px;
+  border-radius: 9px;
+  background: #273439;
+  color: #ebf9f5;
+  box-shadow: 0 8px 30px #0006;
+  z-index: 3;
+}
+#busy {
+  position: absolute;
+  max-width: 86%;
+}
+#toast {
+  position: fixed;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 1px solid #63787b;
+}
+.deck {
+  padding: 14px 22px 16px;
+  border-top: 1px solid var(--line);
+}
+.transport {
+  gap: 18px;
+  color: var(--muted);
+}
+.controls {
+  gap: 3px;
+}
+.controls button {
+  width: 34px;
+  padding: 0;
+}
+#toggle {
+  width: 44px;
+  background: var(--mint);
+  color: #10261f;
+}
+#toggle:hover,
+#download:hover {
+  background: #a8f5df;
+}
+#repeat[aria-pressed='true'] {
+  color: var(--mint);
+  background: #274139;
+}
+.counter,
+.fps,
+#length,
+output,
+.number,
+.ticks {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.counter strong {
+  color: #fff;
+  font-size: 19px;
+}
+input[type='number'] {
+  border: 0;
+  background: transparent;
+  text-align: right;
+  font-family: var(--mono);
+  appearance: textfield;
+}
+input::-webkit-inner-spin-button,
+input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.fps,
+select,
+.number {
+  border: 1px solid #3b474e;
+  background: #151b1e;
+  border-radius: 5px;
+}
+.fps {
+  padding: 4px 7px 4px 3px;
+}
+#fps {
+  width: 28px;
+  color: white;
+}
+#length {
+  font-size: 13px;
+}
+.legend {
+  margin-left: auto;
+  gap: 14px;
+  font-size: 12px;
+}
+.legend span:before {
+  display: inline-block;
+  content: '';
+  width: 14px;
+  height: 2px;
+  margin-right: 6px;
+  background: var(--mint);
+  vertical-align: middle;
+}
+.legend span + span:before {
+  background: var(--peach);
+}
+#timeline {
+  position: relative;
+  height: 77px;
+  margin: 17px 5px 0;
+  isolation: isolate;
+}
+#timeline svg {
+  display: block;
+  width: 100%;
+  height: calc(100% - 22px);
+  overflow: visible;
+}
+#timeline path {
+  stroke-width: 1.8;
+  vector-effect: non-scaling-stroke;
+  fill: none;
+}
+#timeline #lines {
+  stroke: #425056;
+  stroke-width: 1;
+}
+#timeline #fill {
+  fill: #ffa97611;
+}
+#growth {
+  stroke: var(--mint);
+}
+#opacityCurve {
+  stroke: var(--peach);
+}
+.ticks span {
+  position: absolute;
+  transform: translateX(-50%);
+  font-size: 11px;
+  color: var(--muted);
+  bottom: 0;
+}
+#needle {
+  position: absolute;
+  top: -4px;
+  bottom: 18px;
+  width: 1px;
+  background: white;
+}
+#needle:before {
+  content: '';
+  position: absolute;
+  left: -5px;
+  top: -4px;
+  width: 11px;
+  height: 12px;
+  background: white;
+  clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%);
+}
+#seek {
+  position: absolute;
+  left: -8px;
+  top: -10px;
+  width: calc(100% + 16px);
+  height: calc(100% + 10px);
+  opacity: 0;
+  margin: 0;
+  cursor: ew-resize;
+}
+#timeline:has(:focus-visible) {
+  outline: 1px solid var(--mint);
+  outline-offset: 4px;
+}
+#adjust {
+  flex: 1;
+  overflow: auto;
+  scrollbar-width: thin;
+  display: flex;
+  flex-direction: column;
+  padding: 0 clamp(16px, 1.9vw, 29px);
+}
+.purple {
+  --accent: var(--purple);
+}
+.mint {
+  --accent: var(--mint);
+}
+.peach {
+  --accent: var(--peach);
+}
+.group {
+  padding: clamp(10px, 1.95vh, 24px) 0;
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(8px, 1.4vh, 19px);
+}
+.group + .group {
+  border-top: 1px solid var(--line);
+}
+.group:last-child {
+  flex-grow: 2;
+}
+h2 {
+  margin: 0;
+  font-size: 16px;
+  gap: 9px;
+}
+h2 i,
+h2 i svg {
+  color: var(--accent);
+  width: 22px;
+  height: 22px;
+}
+#spins button {
+  flex: 1;
+  padding: 0;
+  font-size: 13px;
+  height: 32px;
+  color: #bdc7ce;
+}
+#spins [aria-pressed='true'] {
+  background: #483f69;
+  color: #ece7ff;
+  box-shadow: inset 0 0 0 1px #8978ba;
+}
+.adjustment {
+  display: grid;
+  grid-template-columns: 94px minmax(48px, 1fr) 64px;
+  gap: 12px;
+  align-items: center;
+}
+.adjustment label {
+  color: #d4dee2;
+  font-size: 14px;
+}
+.number {
+  height: 30px;
+  justify-content: flex-end;
+  padding-right: 7px;
+  color: #9eafb9;
+  font-size: 12px;
+}
+.number input {
+  width: 42px;
+  font-size: 15px;
+  padding: 4px;
+  color: #f3f9fa;
+}
+.number:focus-within,
+.fps:focus-within {
+  outline: 2px solid var(--accent, var(--mint));
+}
+.number input:focus,
+#fps:focus {
+  outline: none;
+}
+.adjustment input[type='range'] {
+  appearance: none;
+  width: 100%;
+  margin: 0;
+  height: 28px;
+  cursor: pointer;
+  background: linear-gradient(to right, var(--accent) var(--stop), #46545b var(--stop)) center/100% 4px
+    no-repeat;
+}
+.adjustment input::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #f3fafc;
+  border: 2px solid var(--accent);
+  box-shadow: 0 2px 6px #0006;
+}
+#output {
+  background: #222b30;
+  padding: 18px clamp(16px, 1.9vw, 29px) 22px;
+  border-top: 1px solid var(--line);
+}
+select {
+  padding: 6px 10px;
+  font-family: var(--mono);
+  font-size: 15px;
+}
+.specs {
+  margin: 9px 0 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+#download {
+  width: 100%;
+  height: 44px;
+  background: var(--mint);
+  color: #112d26;
+  font-size: 16px;
+  font-weight: 650;
+  gap: 12px;
+}
+dialog {
+  max-width: min(90vw, 480px);
+  padding: 24px;
+  background: var(--panel);
+  color: inherit;
+  border: 1px solid #506068;
+  border-radius: 13px;
+}
+dialog::backdrop {
+  background: #090f15ac;
+}
+dt {
+  color: var(--mint);
+  margin: 18px 0 3px;
+}
+dd {
+  margin: 0;
+  line-height: 1.65;
+}
+dialog button {
+  display: flex;
+  margin-left: auto;
+  background: #35434b;
+}
+progress {
+  width: 280px;
+  accent-color: var(--mint);
+  display: block;
+  margin: 22px 0;
+}
+@media (max-height: 764px) {
+  header {
+    height: 56px;
+  }
+  main {
+    height: calc(100dvh - 56px);
+    padding-bottom: 12px;
+  }
+  .tools {
+    padding-block: 7px;
+  }
+  .group {
+    gap: 7px;
+    padding: 8px 0;
+  }
+  #output {
+    padding-block: 12px;
+  }
+  .deck {
+    padding-block: 8px;
+  }
+  #timeline {
+    height: 59px;
+  }
+}
+@media (max-width: 1110px) {
+  #length,
+  .desc {
+    display: none;
+  }
+  .transport {
+    gap: 10px;
+  }
+  .deck {
+    padding-inline: 15px;
+  }
+}
+@media (max-width: 955px) {
+  .legend {
+    gap: 6px;
+  }
+  .legend span:before {
+    width: 8px;
+  }
+  .controls button {
+    width: 29px;
+  }
+  main {
+    gap: 12px;
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 849px) {
+  main {
+    height: auto;
+    grid-template-columns: 1fr;
+  }
+  header {
+    height: auto;
+    flex-wrap: wrap;
+    padding-block: 10px;
+    row-gap: 6px;
+  }
+  nav button {
+    padding: 0 7px;
+    font-size: 13px;
+  }
+  #viewer {
+    height: min(85vh, 690px);
+    min-height: 460px;
+  }
+  .group {
+    padding: 16px 0;
+  }
+  .tools {
+    padding-inline: 12px;
+  }
+  .mode button {
+    font-size: 13px;
+    padding: 0 7px;
+  }
+  .swatches span {
+    display: none;
+  }
+}
+@media (max-width: 490px) {
+  .transport {
+    flex-wrap: wrap;
+  }
+  .legend {
+    width: 100%;
+    justify-content: end;
+  }
+  .swatches {
+    gap: 8px;
+  }
+  .swatches button {
+    width: 17px;
+    height: 17px;
+  }
+  nav {
+    gap: 0;
+  }
+  nav button {
+    gap: 3px;
+  }
+  .adjustment {
+    gap: 7px;
+  }
+}
+
+#toast {
+  pointer-events: none;
+  bottom: auto;
+  top: 12px;
+  max-width: 95vw;
+  text-align: center;
+}
+
+main {
+  grid-template-columns: minmax(436px, 1fr) clamp(373px, 34vw, 456px);
+}
+h1 {
+  display: flex;
+  align-items: center;
+}
+h1 em {
+  font: 600 12px/19px var(--mono);
+  color: var(--mint);
+  border: 1px solid #558276;
+  border-radius: 4px;
+  padding: 0 5px;
+  letter-spacing: 1px;
+  margin-left: 11px;
+}
+#presets {
+  font: inherit;
+  height: 34px;
+  background: var(--panel);
+  margin-right: 5px;
+}
+#tabs {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  background: #192024;
+  border-bottom: 1px solid var(--line);
+  padding: 0 7px;
+}
+#tabs button {
+  padding: 0;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: #bac6cc;
+  height: 65px;
+  border-radius: 0;
+}
+#tabs i,
+#tabs svg {
+  width: 22px;
+  height: 22px;
+}
+#tabs [aria-pressed='true'] {
+  color: var(--tint);
+  background: linear-gradient(#ffffff00, #ffffff09);
+  box-shadow: inset 0 -2px var(--tint);
+}
+#panes {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.pane:not([hidden]) {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 13px;
+  padding: 17px clamp(17px, 1.75vw, 25px);
+}
+.gold {
+  --accent: #f6d585;
+}
+h2 {
+  font-size: 17px;
+  justify-content: space-between;
+}
+h2 small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--accent);
+}
+.sliders {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: clamp(6px, 0.95vh, 14px);
+}
+.adjustment {
+  grid-template-columns: 104px minmax(36px, 1fr) 69px;
+}
+.number input {
+  width: 51px;
+}
+.pane p,
+.windcol small {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+select {
+  font: inherit;
+}
+.windbox {
+  display: grid;
+  grid-template-columns: clamp(101px, 9.5vw, 130px) 1fr;
+  align-items: center;
+  gap: 18px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+#pad {
+  cursor: crosshair;
+  touch-action: none;
+}
+#pad svg {
+  display: block;
+  width: 100%;
+  stroke: #44545b;
+  fill: none;
+  background: radial-gradient(#21362f, #161d21);
+  border-radius: 9px;
+  border: 1px solid #38484e;
+}
+#arrow {
+  stroke: var(--mint);
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+#tip {
+  fill: var(--mint);
+  stroke: none;
+}
+.windcol {
+  display: grid;
+  gap: 5px;
+}
+#zero,
+#shuffle {
+  height: 28px;
+  background: #323f46;
+  font-size: 13px;
+}
+#zero:hover,
+#shuffle:hover {
+  background: #45565e;
+}
+#winds .adjustment {
+  grid-template-columns: 32px 1fr 64px;
+  gap: 7px;
+  margin: 4px 0;
+}
+.seedwrap,
+#seed,
+.colors label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#seed {
+  background: #141b1f;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  width: 86px;
+}
+#kind {
+  width: 176px;
+}
+input[type='color'] {
+  width: 60px;
+  padding: 2px;
+  background: transparent;
+  border: 1px solid #5c6772;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.autolabel {
+  margin-left: auto;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+input[type='checkbox'] {
+  accent-color: var(--mint);
+  width: 16px;
+  height: 16px;
+}
+#simbar,
+#output {
+  padding: 13px clamp(17px, 1.75vw, 25px);
+  border-top: 1px solid var(--line);
+}
+#simbar {
+  position: relative;
+  background: #192024;
+  font-size: 13px;
+}
+.simopts {
+  gap: 11px;
+  color: #d6e1e7;
+}
+.simstatus {
+  margin-top: 7px;
+}
+#calculate {
+  height: 29px;
+  padding: 0 15px;
+  color: var(--mint);
+  background: #243932;
+  font-size: 13px;
+}
+#calculate:hover {
+  background: #325249;
+}
+#status {
+  color: var(--muted);
+}
+#status:before {
+  content: '';
+  display: inline-block;
+  margin: 0 7px 2px 1px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--mint);
+}
+#status.pending:before {
+  background: var(--peach);
+}
+#bar {
+  height: 3px;
+  width: 0;
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  background: var(--mint);
+}
+#output {
+  padding-bottom: 18px;
+}
+.specs {
+  margin: 6px 0 10px;
+}
+#tile {
+  font-family: var(--mono);
+}
+#download {
+  height: 42px;
+}
+#busy {
+  max-height: 92%;
+  overflow: auto;
+  white-space: pre-line;
+  pointer-events: none;
+}
+dialog {
+  max-height: 90vh;
+  overflow: auto;
+}
+#busy.subtle {
+  bottom: 12px;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+#simbar:has(#status.pending) #calculate {
+  background: #344942;
+}
+@media (max-height: 810px) {
+  header {
+    height: 56px;
+  }
+  main {
+    height: calc(100dvh - 56px);
+    padding-bottom: 12px;
+  }
+  #tabs button {
+    height: 50px;
+    gap: 1px;
+  }
+  #simbar,
+  #output {
+    padding-block: 9px;
+  }
+  .pane:not([hidden]) {
+    gap: 8px;
+    padding-block: 9px;
+  }
+  .sliders {
+    gap: 5px;
+  }
+  .windbox {
+    padding-top: 7px;
+    grid-template-columns: 104px 1fr;
+    gap: 13px;
+  }
+  .windcol {
+    gap: 0;
+  }
+  #winds .adjustment {
+    margin: 1px 0;
+  }
+  #download {
+    height: 36px;
+  }
+  .simstatus {
+    margin-top: 4px;
+  }
+  .specs {
+    margin: 3px 0 6px;
+  }
+}
+@media (max-width: 1140px) {
+  .desc {
+    display: none;
+  }
+}
+@media (max-width: 880px) {
+  main {
+    height: auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  header {
+    height: auto;
+    flex-wrap: wrap;
+  }
+  nav {
+    flex-wrap: wrap;
+  }
+  .adjustment {
+    grid-template-columns: 102px 1fr 69px;
+  }
+  #viewer {
+    height: 65vh;
+    min-height: 455px;
+  }
+  .windbox {
+    gap: 8px;
+    grid-template-columns: 96px 1fr;
+  }
+  .sliders {
+    gap: 11px;
+  }
+}
+
+#tabs {
+  grid-template-columns: repeat(7, 1fr);
+  padding: 0 4px;
+}
+#tabs button {
+  font-size: 12px;
+  gap: 5px;
+}
+#tabs button:disabled {
+  cursor: not-allowed;
+}
+.pane h2 select {
+  font-size: 14px;
+  color: var(--mint);
+  width: 155px;
+  font-weight: 500;
+}
+#form {
+  width: 155px;
+}
+#emitter .number,
+#cloud .number {
+  white-space: nowrap;
+}
+#durationValue,
+#countValue {
+  min-width: 0;
+}
+#seconds {
+  font:
+    14px Consolas,
+    'Yu Gothic UI',
+    sans-serif;
+  color: var(--mint);
+}
+#even,
+.edit {
+  height: 30px;
+  font-size: 13px;
+  background: #2c383e;
+  padding: 0 10px;
+}
+.edit {
+  color: #b9f4e3;
+}
+.edit:hover,
+#even:hover {
+  background: #384950;
+}
+.edit[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px var(--mint);
+}
+#handles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#handles svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+#handles path {
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+  stroke-dasharray: 4 5;
+  fill: none;
+}
+#route {
+  stroke: #e8fff5;
+  stroke-width: 1.6;
+  filter: drop-shadow(0 0 2px #111);
+}
+#forks {
+  stroke: #d7bfff;
+  stroke-width: 1.6;
+  filter: drop-shadow(0 0 2px #111);
+}
+.dot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  border-radius: 50%;
+  padding: 0;
+  color: #ecdeff;
+  background: #252034e8;
+  width: 23px;
+  height: 23px;
+  box-shadow:
+    inset 0 0 0 1.5px var(--purple),
+    0 1px 4px #0009;
+  font:
+    600 12px Consolas,
+    monospace;
+}
+.dot:active {
+  cursor: grabbing;
+  opacity: 1;
+}
+.dot.moved {
+  color: #241835;
+  background: var(--purple);
+}
+.dot:focus,
+.dot:hover {
+  z-index: 5;
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+.anchor {
+  width: 23px;
+  height: 23px;
+  box-shadow:
+    inset 0 0 0 4px var(--dot),
+    0 0 0 2px #111920cc;
+}
+.anchor:after {
+  content: attr(data-label);
+  position: absolute;
+  left: calc(100% + 6px);
+  background: #10161ee0;
+  color: var(--dot);
+  pointer-events: none;
+  padding: 3px 6px;
+  border-radius: 4px;
+  font:
+    600 12px 'Yu Gothic UI',
+    sans-serif;
+}
+.anchor.left:after {
+  left: auto;
+  right: calc(100% + 6px);
+}
+#srcMark {
+  --dot: var(--mint);
+}
+#dstMark {
+  --dot: #ffbb7f;
+}
+#busy.subtle {
+  font-size: 12px;
+  top: 6px;
+  bottom: auto;
+  pointer-events: none;
+}
+#editBtn {
+  font-size: 13px;
+  height: 32px;
+  padding: 0 8px;
+  margin-right: auto;
+  margin-left: 10px;
+}
+#editBtn[aria-pressed='true'] {
+  background: #29433c;
+  color: var(--mint);
+}
+#even:disabled {
+  cursor: default;
+}
+body.placing #stage {
+  box-shadow: inset 0 0 0 1px #588c7c;
+}
+body.plume .burstOnly,
+body:not(.plume) .plumeOnly,
+body.plume .adjustment:has(#speed),
+body.plume .adjustment:has(#size) {
+  display: none;
+}
+@media (max-width: 1070px) {
+  .tools {
+    padding: 9px;
+  }
+  .swatches span {
+    display: none;
+  }
+  .mode button {
+    padding: 0 8px;
+  }
+  .swatches {
+    gap: 10px;
+    padding-right: 5px;
+  }
+}
+@media (max-width: 470px) {
+  .tools {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  #editBtn {
+    margin-left: 0;
+  }
+  .mode i {
+    display: none;
+  }
+  .swatches {
+    gap: 8px;
+  }
+}
+
+#families,
+#tabs,
+.quick,
+.channelcards {
+  display: flex;
+  gap: 4px;
+}
+#families {
+  background: #192024;
+  border-bottom: 1px solid var(--line);
+  padding: 0 7px;
+}
+#families button {
+  border-radius: 0;
+  flex: 1;
+  height: 54px;
+  font-size: 14px;
+  color: #c1ccd2;
+}
+#families button[aria-pressed='true'] {
+  color: var(--mint);
+  box-shadow: inset 0 -2px var(--mint);
+  background: linear-gradient(#ffffff00, #ffffff09);
+}
+#families [data-family='pack'] i {
+  color: #c4bbff;
+}
+#tabs {
+  padding: 6px 14px;
+  background: #192024;
+}
+#tabs button {
+  flex: 1;
+  flex-direction: row;
+  height: 31px;
+  border-radius: 4px;
+}
+#tabs button[aria-pressed='true'] {
+  background: #2b383e;
+  box-shadow: none;
+}
+#tabs svg,
+#tabs i {
+  width: 17px;
+  height: 17px;
+}
+#tabs[hidden],
+#tabs button[hidden],
+body:not(.plume) #editBtn {
+  display: none;
+}
+#viewer .tools {
+  gap: 6px;
+  padding: 9px 14px;
+  flex-wrap: wrap;
+}
+.mode button {
+  padding: 0 9px;
+}
+#editBtn {
+  margin: 0;
+}
+.swatches {
+  gap: 10px;
+}
+.swatches span {
+  display: none;
+}
+body:not([data-view='smoke']) .swatches {
+  display: none;
+}
+#views {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  margin-left: auto;
+  padding: 3px;
+  background: #11171a;
+  border-radius: 7px;
+}
+#views button {
+  height: 29px;
+  min-width: 29px;
+  padding: 0 9px;
+  font-size: 13px;
+}
+#views button[aria-pressed='true'] {
+  background: #39474f;
+}
+[data-key='R'] {
+  --spot: #ff868f;
+}
+[data-key='G'] {
+  --spot: #7de3ae;
+}
+[data-key='B'] {
+  --spot: #87b5ff;
+}
+#views button[data-key] {
+  font-weight: 650;
+  color: var(--spot);
+}
+#views button[data-view='glow'] {
+  color: #ffa976;
+}
+#views [aria-pressed='true'][data-key] {
+  box-shadow: inset 0 0 0 1px var(--spot);
+}
+#presets {
+  font-weight: 500;
+  min-width: 162px;
+}
+.typeTitle {
+  color: #b4c4cd;
+  font-size: 13px;
+}
+#screen {
+  --ratio: 1;
+  width: min(100cqw - 32px, (100cqh - 32px) * var(--ratio), 1180px);
+  aspect-ratio: var(--ratio);
+}
+#pix {
+  position: absolute;
+  left: 10px;
+  bottom: 6px;
+  font-size: 12px;
+  background: #131921e8;
+  padding: 4px 9px;
+  border-radius: 4px;
+  pointer-events: none;
+  white-space: pre;
+}
+#srcFrame {
+  font: 13px var(--mono);
+  color: var(--mint);
+}
+#panes .pane {
+  gap: 10px;
+}
+#cut h2 label {
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--muted);
+}
+#seq {
+  margin-left: 6px;
+  color: white;
+}
+.quick button,
+.outCount button,
+#restoreCh {
+  font-size: 13px;
+  height: 30px;
+  background: #303e45;
+}
+.quick button:hover,
+.outCount button:hover,
+#restoreCh:hover {
+  background: #41545e;
+}
+.quick button {
+  flex: 1;
+  padding: 0 5px;
+}
+.bro {
+  border: 1px solid #36464d;
+  background: #172025;
+  padding: 12px;
+  border-radius: 9px;
+}
+.pair label {
+  font-size: 13px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.pair input,
+#countNum {
+  padding: 5px;
+  width: 49px;
+  border: 1px solid #44555f;
+  background: #0e171b;
+  color: #f2fbff;
+  text-align: center;
+  border-radius: 6px;
+  font-size: 16px;
+}
+#span {
+  font-size: 13px;
+  color: var(--mint);
+}
+#trim {
+  height: 24px;
+  position: relative;
+  margin: 8px 8px 0;
+}
+#trim > div {
+  position: absolute;
+  inset: 9px 0;
+  border-radius: 3px;
+  background: linear-gradient(
+    to right,
+    #3d4b51 var(--in),
+    var(--mint) var(--in),
+    var(--mint) var(--out),
+    #3d4b51 var(--out)
+  );
+}
+#trim input {
+  position: absolute;
+  appearance: none;
+  inset: 0 -7px;
+  width: calc(100% + 14px);
+  margin: 0;
+  pointer-events: none;
+  background: none;
+}
+#trim input::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 21px;
+  border-radius: 5px;
+  pointer-events: auto;
+  cursor: ew-resize;
+  background: #184436;
+  border: 2px solid var(--mint);
+}
+#trim input:focus {
+  z-index: 1;
+}
+.outCount button {
+  margin-right: 5px;
+  font: 16px var(--mono);
+  min-width: 42px;
+}
+.outCount button[aria-pressed='true'],
+.quick button[aria-pressed='true'] {
+  color: var(--mint);
+  background: #294339;
+}
+#chFields,
+#cutFields {
+  display: grid;
+  gap: 10px;
+}
+#hint {
+  min-height: 17px;
+}
+#cut .adjustment,
+#pack .adjustment {
+  grid-template-columns: 108px minmax(40px, 1fr) 62px;
+}
+.channelcards button {
+  flex: 1;
+  padding: 6px 0;
+  height: 52px;
+  flex-direction: column;
+  background: #141c22;
+  gap: 0;
+  border-radius: 7px;
+  font-size: 12px;
+  color: #e0e7ee;
+}
+.channelcards b {
+  color: var(--spot);
+  font-size: 18px;
+}
+.channelcards button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px var(--spot);
+  background: #2a3542;
+}
+#restoreCh {
+  font-weight: 400;
+}
+#output,
+#simbar {
+  padding-top: 10px;
+  padding-bottom: 11px;
+}
+#simbar .simstatus {
+  margin-top: 5px;
+}
+#formats {
+  gap: 8px;
+  justify-content: stretch;
+}
+#format {
+  font-size: 14px;
+  flex: 1;
+  min-width: 125px;
+}
+#tile {
+  font-size: 14px;
+  width: 136px;
+}
+#appearance {
+  border-bottom: 1px solid var(--line);
+  padding: 6px 19px;
+  background: #1b252c;
+}
+#appearance label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+#appearance select {
+  flex: 1;
+  padding: 4px 6px;
+}
+#keys {
+  position: absolute;
+  inset: 0;
+  display: none;
+  grid-template: 1fr 1fr/1fr 1fr;
+  pointer-events: none;
+}
+body[data-view='split'] #keys {
+  display: grid;
+}
+#keys span {
+  outline: 1px solid #3a444d;
+  padding: 8px 11px;
+  color: var(--spot, #dfebf0);
+  font-weight: 650;
+  text-shadow: 0 1px 4px #000;
+}
+#viewBtn {
+  flex-shrink: 0;
+}
+#grade {
+  overflow: auto;
+}
+#grade:not([hidden]) {
+  gap: 7px;
+  padding-block: 8px;
+}
+#grade .sliders {
+  gap: 4px;
+}
+@media (max-height: 850px) {
+  #families button {
+    height: 43px;
+  }
+  #panes .pane:not([hidden]) {
+    gap: 6px;
+    padding-block: 10px;
+  }
+  #cutFields,
+  #chFields {
+    gap: 6px;
+  }
+  #simbar,
+  #output {
+    padding-block: 8px;
+  }
+}
+@media (max-width: 1170px) {
+  #length,
+  .desc {
+    display: none;
+  }
+  .transport {
+    gap: 10px;
+  }
+  .mode i {
+    display: none;
+  }
+  #views button {
+    padding: 0 6px;
+  }
+}
+@media (max-width: 1035px) {
+  .legend {
+    display: none;
+  }
+  .swatches {
+    margin-left: auto;
+  }
+  #views {
+    margin-left: 0;
+  }
+  #viewer .tools {
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 480px) {
+  .typeTitle {
+    display: none;
+  }
+  nav {
+    gap: 5px;
+  }
+  #families button {
+    padding: 0 6px;
+  }
+  .fps {
+    margin-left: auto;
+  }
+  #srcFrame {
+    display: none;
+  }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+<defs>
+<g id="roll"><path d="M3 17c3 2 8 2 12 0 6-3 6-10 2-12-5-3-10 1-9 5 1 3 5 3 6 0M4 13c1 2 6 3 8 2"/></g>
+<g id="grow"><path d="M14 4h6v6m0-6-6 6M10 20H4v-6m0 6 6-6M9 4H4v5m16 6v5h-5"/></g>
+<g id="dissolve"><circle cx="12" cy="12" r="9" stroke-dasharray="1 4"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></g>
+<g id="load"><path d="M3 19V5h7l2 2h7v3M3 19l4-8h15l-4 8Z"/></g>
+<g id="save"><path d="M4 20V4h12l4 4v12H4m4-16v6h8V4m-8 16v-6h8v6"/></g>
+<g id="reset"><path d="M3 10a9 9 0 1 1 1 7m-1-13v6h6"/></g>
+<g id="gridIcon"><path d="M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z"/></g>
+<g id="film"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m10 9 5 3-5 3z" fill="currentColor"/></g>
+<g id="export"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></g>
+<g id="play"><path stroke="none" fill="currentColor" d="M7 3v18l14-9Z"/></g>
+<g id="pause"><path stroke-width="4" d="M8 5v14m8-14v14"/></g>
+<g id="step"><path d="m6 5 9 7-9 7zm12 0v14" fill="currentColor"/></g>
+<g id="loop"><path d="M4 11V9a3 3 0 0 1 3-3h13l-3-3m3 3-3 3M20 13v2a3 3 0 0 1-3 3H4l3 3m-3-3 3-3"/></g>
+<g id="sun"><circle cx="12" cy="12" r="5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M19 5l-1 1M6 18l-1 1"/></g><g id="wave"><path d="M2 9q3-5 6 0t6 0 7 0M2 15q3-5 6 0t6 0 7 0"/></g><g id="timeicon"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 3"/></g><g id="emitIcon"><ellipse cx="12" cy="19" rx="8" ry="2.4"/><path d="M12 15V3m-4 4 4-4 4 4M5 11l2 3m12-3-2 3"/></g><g id="puffIcon"><path d="M6 18a4 4 0 1 1 0-8 5 5 0 0 1 10-1 4.5 4.5 0 1 1 2 9H6M10 12a3.4 3.4 0 0 1 6-3"/></g><g id="moveIcon"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></g><g id="maskIcon"><circle cx="12" cy="8" r="5"/><circle cx="8" cy="15" r="5"/><circle cx="16" cy="15" r="5"/></g><g id="clipIcon"><path d="M7 4H3v16h4m10 0h4V4h-4M7 12h10"/></g></defs></svg>
+<header>
+<div class="identity">
+<svg width="43" height="38" viewBox="0 0 50 42" fill="none" aria-hidden="true"><g stroke="#8CE7CB" stroke-width="2.8" stroke-linecap="round"><path d="M3 31C20 40 42 32 44 19C46 5 31 1 24 8S24 22 31 18"/><path d="M4 25C17 34 37 28 38 18C39 12 34 9 30 12M6 19C10 22 16 25 21 24"/></g></svg>
+<h1>Smoke<span>Studio</span><em>GPU</em></h1></div>
+<nav><label for="presets" class="typeTitle">煙のタイプ</label><select id="presets" aria-label="煙のタイプ"><option value="standard">中央から広がる煙</option><option value="soft">丸く膨らむ煙</option><option value="curl">激しく渦巻く煙</option><option value="rise">下から立ちのぼる煙</option><option value="ribbon">細い煙の筋</option><option value="diagonal">左下から斜めに</option><option value="drift">横に流れる煙</option><option value="mist">立ちのぼる霧</option><option value="ember">夕焼けの光</option><option value="ice">青紫の光</option></select>
+<button id="readBtn"><i data-icon="load"></i>設定を開く</button>
+<button id="saveBtn"><i data-icon="save"></i>設定を保存</button>
+<button id="resetBtn"><i data-icon="reset"></i>初期化</button>
+<button id="helpBtn" aria-label="使い方" title="使い方">?</button>
+</nav>
+<input id="file" type="file" hidden accept=".json,application/json">
+</header>
+<main>
+<section id="viewer" aria-label="プレビュー">
+<div class="tools">
+<div class="mode" role="group" aria-label="表示">
+<button id="oneBtn" aria-pressed="true"><i data-icon="film"></i>アニメーション</button>
+<button id="manyBtn" aria-pressed="false"><i data-icon="gridIcon"></i>シート</button></div>
+<button type="button" id="editBtn" aria-pressed="false" title="発生源と塊の位置を動かす"><i data-icon="moveIcon"></i>配置</button><div id="views" role="group" aria-label="チャンネル表示"><button data-view="smoke" title="通常の煙">煙</button><button data-view="rgb" title="倍率を掛ける前のRGBマスク">RGB</button><button data-view="R" data-key="R" title="Rマスク">R</button><button data-view="G" data-key="G" title="Gマスク">G</button><button data-view="B" data-key="B" title="Bマスク">B</button><button data-view="glow" title="Rをα、Gを陰影、Bを発光に使用">発光</button><button data-view="split" title="煙とR・G・Bを一度に表示">分割</button></div><div class="swatches" role="group" aria-label="プレビュー背景">
+<span>背景</span><button data-bg="0" aria-label="暗色" title="暗色" aria-pressed="true"></button>
+<button data-bg="1" aria-label="明色" title="明色" aria-pressed="false"></button>
+<button data-bg="2" aria-label="市松模様" title="市松模様" aria-pressed="false"></button>
+</div></div>
+<div id="stage"><div id="screen">
+<canvas width="512" height="512" id="art" aria-label="煙のプレビュー"></canvas>
+<div id="keys" aria-hidden="true"><span>煙</span><span data-key="R">R</span><span data-key="G">G</span><span data-key="B">B</span></div><div id="handles" hidden><svg viewBox="0 0 100 100"><path id="route"/><path id="forks"/></svg></div><div id="selection" hidden></div>
+<b></b><b></b><b></b><b></b>
+</div><output id="pix" hidden></output><div id="busy" role="status">煙を読み込み中…</div></div>
+<div class="deck">
+<div class="transport">
+<div class="controls">
+<button id="back" aria-label="前のコマ" title="前のコマ（←）"><i data-icon="step" style="transform:rotate(180deg)"></i></button>
+<button id="toggle" aria-label="再生" title="再生・一時停止（Space）"><i data-icon="play"></i></button>
+<button id="next" aria-label="次のコマ" title="次のコマ（→）"><i data-icon="step"></i></button>
+<button id="repeat" title="ループ" aria-label="ループ" aria-pressed="true"><i data-icon="loop"></i></button>
+</div>
+<div class="counter"><strong id="num">21</strong> / <span id="total">64</span></div><span id="srcFrame"></span>
+<label class="fps"><input id="fps" aria-label="再生速度 fps" type="number" min="1" max="60" value="25"> fps</label>
+<span id="length">2.56 秒</span>
+<div class="legend"><span>大きさ</span><span>不透明度</span></div>
+</div>
+<div id="timeline">
+<svg viewBox="0 0 630 52" preserveAspectRatio="none" aria-hidden="true">
+<path id="lines"/><path id="fill"/><path id="growth"/><path id="opacityCurve"/>
+</svg>
+<div class="ticks"></div><div id="needle"></div>
+<input id="seek" type="range" min="1" max="64" value="21" aria-label="コマ位置">
+</div>
+</div>
+</section>
+<aside><div id="families" role="group" aria-label="編集"><button data-family="fluid"><i data-icon="roll"></i>煙</button><button data-family="cut"><i data-icon="clipIcon"></i>区間</button><button data-family="style"><i data-icon="sun"></i>ルック</button><button data-family="pack"><i data-icon="maskIcon"></i>RGB</button></div>
+ <div id="tabs" role="group" aria-label="調整項目">
+  <button data-page="cut"><i data-icon="clipIcon"></i>切り出し</button><button data-page="pack" hidden>RGB</button><button data-page="emitter"><i data-icon="emitIcon"></i>発生源</button><button data-page="cloud"><i data-icon="puffIcon"></i>膨らみ</button><button data-page="flow"><i data-icon="roll"></i>流体</button>
+  <button data-page="noise"><i data-icon="wave"></i>ノイズ</button>
+  <button data-page="time"><i data-icon="timeicon"></i>時間</button>
+  <button data-page="light"><i data-icon="sun"></i>照明</button>
+  <button data-page="grade"><i data-icon="dissolve"></i>画質</button>
+ </div>
+ <div id="appearance" hidden><label>ルック <select id="look"><option value="base">タイプの初期値</option><option value="air">淡い霧</option><option value="ink">黒煙</option><option value="chalk">粒の細かい粉煙</option><option value="hot">夕日の光</option><option value="ice">青紫の光</option><option value="custom" disabled>手動調整</option></select></label></div><div id="panes"><section id="cut" class="pane mint">
+ <h2>使う区間 <label>元の長さ <select id="seq"><option>64</option><option>76</option><option>96</option></select> コマ</label></h2>
+ <div class="quick"><button id="entire">全区間</button><button id="omit">12コマ飛ばす</button><button id="large" class="burstOnly">大きく開始</button></div>
+ <div class="bro">
+   <div class="row pair">
+     <label for="fromNum">開始 <input id="fromNum" type="number" min="1"></label>
+     <output id="span"></output>
+     <label for="toNum">終了 <input id="toNum" type="number" min="2"></label>
+   </div>
+   <div id="trim"><div></div>
+     <input id="from" aria-label="開始コマ" type="range" min="1">
+     <input id="to" aria-label="終了コマ" type="range" min="1">
+   </div>
+ </div>
+ <div class="row outCount"><label for="countNum">出力コマ数</label><div>
+   <button id="quick24">24</button><button id="quick64">64</button>
+   <input type="number" id="countNum" min="2" max="64"></div></div>
+ <div id="cutFields"></div>
+ <p id="hint"></p>
+</section>
+<section id="pack" class="pane purple" hidden>
+ <h2>チャンネルの割り当て <button id="restoreCh">標準に戻す</button></h2>
+ <div class="channelcards"></div>
+ <label class="row"><span id="mapTitle">B に入れる値</span><select id="signal"></select></label>
+ <div id="chFields"></div>
+ <p>PNG・TIFF・TGAは0〜1のマスクです。EXRには各倍率を掛けた値が入ります。</p>
+</section>
+
+<div id="emitter" class="pane mint">
+    <h2>発生源 <select id="plume" aria-label="放出方式"><option value="1">連続放出</option><option value="0">一度に広がる</option></select></h2>
+    <div class="row plumeOnly"><label for="form">形</label>
+    <select id="form"><option value="0">円・楕円</option><option value="1">四角形</option><option value="2">リング</option></select></div>
+    <div class="sliders plumeOnly"></div>
+    <div class="row plumeOnly"><button class="edit" type="button" data-edit="source"><i data-icon="moveIcon"></i>画面で配置</button>
+    <output id="seconds"></output></div>
+    <p class="burstOnly">前のGPU版と同じ、中央から一度に広がる煙です。「連続放出」に切り替えると位置・形・放出時間を調整できます。</p>
+</div>
+<div id="cloud" class="pane purple" hidden>
+    <h2>膨らみ始める位置 <small>左下が 0%</small></h2>
+    <div class="sliders"></div>
+    <div class="row"><button class="edit" type="button" data-edit="bloom"><i data-icon="moveIcon"></i>画面で配置</button><button id="even">個別配置を戻す</button></div>
+    <p id="ballnote">番号を動かすと、塊ごとに広がる先を変えられます。</p>
+</div>
+
+  <div id="flow" class="pane mint">
+    <h2>煙の流れ <small>3D 計算</small></h2>
+    <div class="sliders"></div>
+    <div class="windbox">
+      <div id="pad" title="ドラッグして風向きと強さを調整">
+       <svg viewBox="-58 -58 116 116">
+        <circle r="48"/><circle r="24" stroke-dasharray="2 5"/>
+        <path d="M-52 0h104M0-52v104"/><path id="arrow" d="M0 0"/>
+        <circle id="tip" cx="0" cy="0" r="5"/>
+       </svg>
+      </div>
+      <div class="windcol"><div class="row"><strong>風向き</strong><button id="zero">無風</button></div>
+      <div id="winds"></div><small>＋は右・上　−は左・下</small></div>
+    </div>
+  </div>
+  <div id="noise" class="pane purple" hidden>
+   <h2>乱流と形状 <small>3D 計算</small></h2>
+   <label class="row">種類 <select id="kind">
+    <option value="0">バリュー</option><option value="1">パーリン</option>
+    <option value="2">リッジ</option><option value="3">ウォーリー</option></select></label>
+   <div class="sliders"></div>
+   <label class="row" for="seed">シード <span class="seedwrap"><input type="number" min="0" max="65535" id="seed"><button type="button" id="shuffle">ランダム</button></span></label>
+  </div>
+  <div id="time" class="pane mint" hidden><h2>膨らみと消え方 <small>即時反映</small></h2>
+   <div class="sliders"></div><p>消え始めは元の長さに対する割合です。</p></div>
+  <div id="light" class="pane gold" hidden>
+    <h2>光と影 <small>即時反映</small></h2>
+    <div class="row colors"><label>主光 <input id="keyColor" type="color"></label>
+     <label>環境光・逆光 <input id="fillColor" type="color"></label></div>
+    <div class="sliders"></div>
+    <p>水平角0°が正面、＋90°が右、−90°が左です。</p>
+  </div>
+  <div id="grade" class="pane peach" hidden><h2>濃さとフィルター <small>即時反映</small></h2>
+    <div class="sliders"></div><p>鮮明度を下げると輪郭がぼけます。</p>
+  </div>
+ </div>
+ <div id="simbar">
+    <div class="row simopts"><label for="grid">計算格子</label>
+     <select id="grid"><option value="96">軽量 96³</option><option value="160">標準 160³</option><option value="224">高精細 224³</option></select>
+     <label class="autolabel"><input type="checkbox" id="auto" checked>自動計算</label>
+    </div>
+    <div class="row simstatus"><span id="status" role="status">GPUを準備中</span>
+    <button id="calculate" disabled>再計算</button></div>
+    <div id="bar"></div>
+ </div>
+
+<div id="output">
+<div class="row" id="formats"><select id="format" aria-label="書き出し形式"></select>
+<select id="tile" title="1コマのサイズ" aria-label="1コマのサイズ"><option value="512">512 × 512 px</option><option value="256">256 × 256 px</option><option value="128">128 × 128 px</option><option value="64">64 × 64 px</option></select></div>
+<div class="row specs"><span id="layout"></span><output id="dims">4096 × 4096 px</output></div>
+<button id="download" disabled><i data-icon="export"></i>透過PNGを書き出す</button>
+</div></aside>
+</main>
+<div id="toast" role="status" hidden></div>
+<dialog id="help"><h2>使い方</h2>
+<dl>
+<dt>煙のタイプとルック</dt><dd>タイプを変えると流れと見た目が切り替わります。ルックだけを変えても流体の計算結果は変わりません。中央から広がる煙の最大サイズと広がる速さは「区間 → 時間」で調整します。大きさが100%を超えると端の煙が切れる場合があります。</dd><dt>使う区間</dt><dd>開始と終了を含む区間から2〜64コマを等間隔に取り出します。端数の時刻は3Dの密度を補間します。元の長さを変えると流れを再計算します。「12コマ飛ばす」は76コマ計算して13〜76をそのまま使います。「大きく開始」は元の1コマ目から初期サイズ90%で表示します。</dd><dt>終端フェード</dt><dd>選択区間の後ろ何％を使って透明にするか指定します。0%なら追加のフェードはかかりません。元の最終コマは常に透明です。グラフと秒数は出力区間を示します。</dd><dt>RGBの調整</dt><dd>黒点以下を0、白点以上を1とし、その間にコントラストを適用します。ハイライトは明るい部分を滑らかに抽出します。R・G・Bは倍率を掛ける前のマスク表示です。カーソルを重ねると数値を確認できます。「発光」はRをα、Gを陰影、Bを暖色の発光として合成した参考表示です。</dd><dt>ゲームでの使い方</dt><dd>RGBマスクとEXRはsRGBをオフにして読み込みます。初期設定のGとBにはすでにαを掛けています。合成例は 背景 × (1 − R) ＋ 煙色 × G ＋ 発光色 × B です。PNG・TIFF・TGAは各チャンネルに指定したHDR倍率をシェーダーで掛けてください。EXRには倍率が含まれます。発光の色は書き込みません。</dd><dt>発生源と放出時間</dt><dd>「連続放出」では2コマ目から指定コマ数の間、発生源に煙を足します。放出を止めても、すでに出た煙は流れ続けます。幅・縦幅は画面に対する割合です。「一度に広がる」は旧GPU版の中央発生です。</dd><dt>位置と塊</dt><dd>「配置」で緑の発生源からオレンジの膨らみへ向かう流れを指定できます。番号をドラッグすると各塊の広がる先が変わります。点はTabで選び、矢印キーでも移動できます。位置は左下を0%とします。ガイドはシートに含まれません。</dd><dt>膨らみ方</dt><dd>塊は推定到達時刻に合わせて密度と渦を加える演出です。風・浮力や点の近さで、位置がずれたり塊が重なったりします。0個にするとこの演出を止めます。画面端の煙は隣のコマにはみ出さないよう薄くします。</dd><dt>流体・ノイズ</dt><dd>密度と速度を3D格子で計算します。自動計算をオフにすると、まとめて調整してから「再計算」を押せます。計算中は中止できます。格子を変えると細部や流れも変わります。高精細は再計算時に約3 GBのGPUメモリを使うことがあります。</dd><dt>風とノイズ</dt><dd>風向きは正面から見た向きです。四角の中をドラッグするか、横風と縦風の数値を変更します。風は煙全体を運び、密度と奥行きに応じて流れを変えます。乱流の模様はバリュー、パーリン、リッジ（筋）、ウォーリー（粒）の4種類です。</dd><dt>時間・照明・画質</dt><dd>計算した立体の煙にすぐ反映されます。初期密度を上げると浮力にも影響します。見た目だけ濃くするには「画質」の「煙の濃さ」を上げます。スライダーをダブルクリックするとその値を初期化します。</dd><dt>プレビュー</dt><dd>Spaceで再生・停止、← →でコマ送り。下のグラフをドラッグしても移動できます。緑の線は放出期間（一度に広がる煙では拡大率）、オレンジの線は不透明度です。シート表示では、コマをクリックすると拡大します。</dd>
+<dt>書き出し</dt><dd>左上から右へ、行ごとに並べます。割り切れないコマ数の余白は空です。PNG・TIFF・TGAは各チャンネル8ビットで、カラーはストレートα、RGBマスクはリニア値です。TIFF・TGAは非圧縮です。EXRには倍率を含む値を非圧縮16ビット浮動小数点で保存します。再生fpsとガイドは含みません。</dd>
+<dt>設定を残す</dt><dd>設定をJSONで保存します。前のGPU版のJSONも読み込めます。GPUやドライバーによって煙の細部が異なることがあります。ブラウザーを閉じると、保存していない設定は失われます。</dd>
+</dl><button id="closeHelp">閉じる</button></dialog>
+<dialog id="job"><h2>透過PNGを書き出し中</h2><progress max="100" value="0"></progress><button id="abort">キャンセル</button></dialog>
+<noscript>操作するにはJavaScriptを利用できるブラウザーで開いてください。</noscript>
+<script>'use strict';
+// Keep color/data/exr stable for Smoke Studio v4 recipe compatibility.
+const formats = Object.freeze({
+  color: { label: 'カラー＋α PNG', ext: 'png', channels: 4 },
+  colorTiff: { label: 'カラー＋α TIFF', ext: 'tiff', channels: 4 },
+  colorTga: { label: 'カラー＋α TGA', ext: 'tga', channels: 4 },
+  data: { label: 'RGBマスク PNG', ext: 'png', channels: 3 },
+  dataTiff: { label: 'RGBマスク TIFF', ext: 'tiff', channels: 3 },
+  dataTga: { label: 'RGBマスク TGA', ext: 'tga', channels: 3 },
+  exr: { label: 'RGB HDR EXR', ext: 'exr', channels: 3 },
+});
+
+function encodeTiff(w, h, channels, data) {
+  // Classic little-endian TIFF, chunky RGB, one uncompressed strip.
+  // Tags must be ordered, and values up to four bytes are stored inline.
+  const rgba = channels === 4;
+  const tags = rgba ? 15 : 14;
+  const bits = 8 + 2 + 12 * tags + 4;
+  const resolution = bits + 8;
+  const header = new Uint8Array(resolution + 8);
+  const view = new DataView(header.buffer);
+  const u16 = (p, v) => view.setUint16(p, v, true);
+  const u32 = (p, v) => view.setUint32(p, v, true);
+  u16(0, 0x4949);
+  u16(2, 42);
+  u32(4, 8);
+  u16(8, tags);
+
+  let index = 10;
+  function tag(id, kind, value, count = 1) {
+    u16(index, id);
+    u16(index + 2, kind);
+    u32(index + 4, count);
+    u32(index + 8, value);
+    index += 12;
+  }
+  tag(256, 4, w);
+  tag(257, 4, h);
+  tag(258, 3, bits, channels);
+  tag(259, 3, 1); // No compression
+  tag(262, 3, 2); // RGB
+  tag(273, 4, header.length);
+  tag(274, 3, 1); // Top-left origin
+  tag(277, 3, channels);
+  tag(278, 4, h);
+  tag(279, 4, data.length);
+  tag(282, 5, resolution);
+  tag(283, 5, resolution);
+  tag(284, 3, 1);
+  tag(296, 3, 2);
+  if (rgba) tag(338, 3, 2); // ExtraSamples: unassociated (straight) alpha
+  for (let i = 0; i < channels; i++) u16(bits + i * 2, 8);
+  u32(resolution, 72);
+  u32(resolution + 4, 1);
+  return new Blob([header, data], { type: 'image/tiff' });
+}
+
+function encodeTga(w, h, channels, data) {
+  const rgba = channels === 4;
+  const head = new Uint8Array(18);
+  const view = new DataView(head.buffer);
+  head[2] = 2; // Uncompressed true color
+  view.setUint16(12, w, true);
+  view.setUint16(14, h, true);
+  head[16] = channels * 8;
+  head[17] = 32 | (rgba ? 8 : 0); // Top-left, alpha bit depth
+  // This buffer belongs to the export job, never to the preview cache.
+  for (let i = 0; i < data.length; i += channels) {
+    const red = data[i];
+    data[i] = data[i + 2];
+    data[i + 2] = red;
+  }
+  const extension = new Uint8Array(495);
+  new DataView(extension.buffer).setUint16(0, extension.length, true);
+  extension[494] = rgba ? 3 : 0; // Useful non-premultiplied alpha or no alpha
+  const footer = new Uint8Array(26);
+  new DataView(footer.buffer).setUint32(0, head.length + data.length, true);
+  footer.set(new TextEncoder().encode('TRUEVISION-XFILE.'), 8);
+  return new Blob([head, data, extension, footer], { type: 'image/x-tga' });
+}
+
+// Coordinates are percentages from the lower-left corner of the tile.
+const markKeys = Array.from({ length: 8 }, (_, i) => 'point' + i);
+function points(r) {
+  const x0 = (r.originX - 50) / 50,
+    y0 = (r.originY - 50) / 50,
+    x1 = (r.bloomX - 50) / 50,
+    y1 = (r.bloomY - 50) / 50;
+  const L = Math.hypot(x1 - x0, y1 - y0),
+    nx = L ? (x1 - x0) / L : 0,
+    ny = L ? (y1 - y0) / L : 1;
+  const ends = [];
+  for (let i = 0; i < r.count; i++) {
+    const s = r.count === 1 ? 0 : (i / (r.count - 1) - 0.5) * 2;
+    let lateral = ((0.27 * s * r.spread) / 100) * (1 + 0.07 * Math.sin(i * 17 + r.seed));
+    let along =
+      ((0.105 + 0.07 * (1 - s * s) + 0.094 * Math.sin(i * 23 + r.seed) + 0.083 * (i % 2)) * r.spread) /
+      100;
+    if (r.count === 5) {
+      lateral = [-11, -7, 1, 6, 14][i] * r.spread * 0.0002;
+      along = [5, 11, 15, 5, 11][i] * r.spread * 0.0002;
+    }
+    const clip = (x) => Math.max(-0.94, Math.min(0.94, x));
+    const pos = r[markKeys[i]];
+    const tx = pos === null ? nx * along + ny * lateral : pos[0] / 50;
+    const ty = pos === null ? ny * along - nx * lateral : pos[1] / 50;
+    ends.push([
+      clip(x1 + tx),
+      clip(y1 + ty),
+      Math.sin(i * 53 + r.seed) * 0.105,
+      0.87 + 0.13 * Math.cos(i * 37 + r.seed),
+    ]);
+  }
+  return { x0, y0, x1, y1, L, nx, ny, ends };
+}
+function plumeConfig(v, r, i) {
+  const p = points(r),
+    t = i / (r.seq - 1);
+  const speed = 0.033 * (0.25 + 0.75 * r.impulse * 0.01);
+  const arrival = Math.max(1, p.L / (speed * 2) + 1);
+  v[3] = 1;
+  v[16] = 1;
+  v[18] = v[19] = 0;
+  v[17] = r.depth * 0.125 * Math.exp(-0.74 * t);
+  v.set(
+    [
+      p.x0,
+      p.y0,
+      p.x1,
+      p.y1,
+      p.nx,
+      p.ny,
+      p.L,
+      speed,
+      r.wide / 100,
+      r.tall / 100,
+      r.form,
+      r.duration,
+      arrival,
+      r.count,
+      r.ball * 0.01,
+      r.open * 0.01,
+    ],
+    44,
+  );
+  p.ends.forEach((end, j) => v.set(end, 60 + 4 * j));
+}
+
+const $ = (id) => document.getElementById(id);
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const groups = {
+  emitter: [
+    ['originX', '横位置', 4, 96, 50],
+    ['originY', '高さ', 4, 96, 6],
+    ['wide', '幅', 3, 32, 5],
+    ['tall', '縦幅', 3, 32, 5],
+    ['duration', '放出時間', 1, 94, 34, 'コマ'],
+  ],
+  cloud: [
+    ['bloomX', '横位置', 4, 96, 50],
+    ['bloomY', '高さ', 4, 96, 63],
+    ['count', '塊の数', 0, 8, 4, '個'],
+    ['ball', '塊の大きさ', 30, 220, 110],
+    ['spread', '塊の間隔', 0, 180, 108],
+    ['open', '広がる速さ', 55, 185, 100],
+  ],
+
+  flow: [
+    ['mass', '初期密度', 25, 200, 100],
+    ['impulse', '噴き出す強さ', 0, 175, 100],
+    ['lift', '浮力', -150, 200, 100],
+    ['spin', '渦の強さ', 0, 300, 100],
+    ['windX', '横風', -100, 100, 0],
+    ['windY', '縦風', -100, 100, 0],
+  ],
+  noise: [
+    ['turb', '乱流の強さ', 0, 250, 100],
+    ['noiseSize', '模様の大きさ', 35, 260, 100],
+    ['oct', '重ねる回数', 1, 5, 4, '層'],
+    ['distort', '初期形状の乱れ', 0, 200, 100],
+    ['evolve', '変化の速さ', 0, 250, 100],
+  ],
+  time: [
+    ['speed', '膨らむ速さ', 25, 250, 100],
+    ['size', '大きさ', 40, 150, 100],
+    ['fade', '消え始め', 7, 80, 24],
+    ['decay', '薄れる速さ', 35, 250, 100],
+    ['breakup', '縁のほどけ方', 0, 250, 100],
+    ['opacity', '不透明度', 5, 100, 100],
+  ],
+  light: [
+    ['az', '水平角', -180, 180, -56, '°'],
+    ['elev', '仰角', -90, 90, 50, '°'],
+    ['key', '主光の強さ', 0, 250, 100],
+    ['ambient', '環境光', 0, 350, 100],
+    ['rim', '逆光の強さ', 0, 250, 100],
+    ['shadow', '影の濃さ', 0, 250, 100],
+  ],
+  grade: [
+    ['depth', '煙の濃さ', 10, 300, 100],
+    ['detail', '細部の起伏', 0, 220, 100],
+    ['fine', '粒の細かさ', 30, 240, 100],
+    ['exposure', '露出', -300, 300, 0, 'EV'],
+    ['contrast', 'コントラスト', 20, 220, 100],
+    ['gamma', 'ガンマ', 50, 200, 100, '×'],
+    ['sharp', 'ぼかし・鮮明度', -100, 200, 0],
+    ['grain', '粒子感', 0, 100, 0],
+  ],
+};
+const params = Object.values(groups).flat();
+const simKeys = [...groups.emitter, ...groups.cloud, ...groups.flow, ...groups.noise]
+  .map((p) => p[0])
+  .concat('seed', 'grid', 'kind', 'form', 'plume', ...markKeys);
+const defaults = {
+  version: 3,
+  plume: 1,
+  form: 0,
+  ...Object.fromEntries(markKeys.map((k) => [k, null])),
+  tile: 512,
+  fps: 25,
+  grid: 160,
+  seed: 48,
+  kind: 1,
+  keyColor: '#ffffff',
+  fillColor: '#ffffff',
+  ...Object.fromEntries(params.map(([id, , , , v]) => [id, v])),
+};
+Object.assign(defaults, { spin: 72, turb: 60, distort: 80, detail: 72, shadow: 110, contrast: 116 });
+const burst = { ...defaults, plume: 0 };
+Object.assign(defaults, {
+  count: 5,
+  tall: 4,
+  wide: 4,
+  ball: 140,
+  bloomY: 57,
+  lift: 80,
+  spread: 100,
+  spin: 104,
+  turb: 86,
+  distort: 106,
+  detail: 58,
+  fade: 47,
+  breakup: 46,
+  contrast: 116,
+  decay: 115,
+  shadow: 138,
+  depth: 138,
+  open: 85,
+});
+function upgrade(x) {
+  if (x && x.version === 2) {
+    const v = { ...burst };
+    for (const k of Object.keys(burst))
+      if (
+        ![
+          'plume',
+          'version',
+          'form',
+          ...markKeys,
+          ...groups.emitter.map((x) => x[0]),
+          ...groups.cloud.map((x) => x[0]),
+        ].includes(k)
+      )
+        v[k] = x[k];
+    return v;
+  }
+  if (!x || ![0, 1].includes(x.plume) || ![0, 1, 2].includes(x.form)) throw Error();
+  for (const k of markKeys) {
+    const a = x[k];
+    if (
+      a !== null &&
+      (!Array.isArray(a) || a.length !== 2 || !a.every((v) => Number.isFinite(v) && Math.abs(v) <= 100))
+    )
+      throw Error();
+  }
+  return x;
+}
+
+function validate(obj) {
+  obj = upgrade(obj);
+  if (obj?.version === 3) obj = { ...obj, ...extraConfig, type: obj.plume ? 'rise' : 'standard' };
+  checkExtra(obj);
+  if (
+    !obj ||
+    obj.version !== 4 ||
+    ![96, 160, 224].includes(obj.grid) ||
+    ![64, 128, 256, 512].includes(obj.tile)
+  )
+    throw Error();
+  for (const [key, , lo, hi] of [
+    ...params,
+    ['fps', '', 1, 60],
+    ['kind', '', 0, 3],
+    ['seed', '', 0, 65535],
+  ]) {
+    if (!Number.isInteger(obj[key]) || obj[key] < lo || obj[key] > hi) throw Error();
+  }
+  for (const k of ['keyColor', 'fillColor'])
+    if (typeof obj[k] !== 'string' || !/^#[a-fA-F0-9]{6}$/.test(obj[k])) throw Error();
+  return Object.fromEntries(Object.keys(defaults).map((k) => [k, obj[k]]));
+}
+function smooth(a, b, x) {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+}
+const riseRecipe = { ...defaults };
+const layouts = [4, 8, 12, 16, 24, 32, 36, 48, 64];
+const types = [
+  'standard',
+  'soft',
+  'curl',
+  'drift',
+  'mist',
+  'rise',
+  'ribbon',
+  'diagonal',
+  'ember',
+  'ice',
+];
+const signalNames = [
+  '不透明度 α',
+  '陰影 × α',
+  'ハイライト × α',
+  '影 × α',
+  '輝度のみ',
+  '赤 × α',
+  '緑 × α',
+  '青 × α',
+];
+const chDefaults = [0, 1, 2].map((kind, i) => ({
+  kind,
+  black: i === 2 ? 19 : 0,
+  white: i === 2 ? 81 : 100,
+  power: i === 2 ? 145 : 100,
+  gain: i === 2 ? 6 : 1,
+}));
+const extraConfig = {
+  version: 4,
+  type: 'standard',
+  seq: 64,
+  from: 1,
+  to: 64,
+  frames: 64,
+  initial: 0,
+  tail: 0,
+  zoom: 100,
+  format: 'color',
+  ch: chDefaults,
+  look: 'base',
+  fine: 100,
+};
+Object.assign(defaults, burst, extraConfig, { seq: 76, from: 13, to: 76 });
+simKeys.push('seq');
+function checkExtra(x) {
+  const num = (a, lo, hi) => Number.isInteger(a) && a >= lo && a <= hi;
+  if (
+    !types.includes(x.type) ||
+    !['base', 'air', 'ink', 'chalk', 'hot', 'ice', 'custom'].includes(x.look) ||
+    !(typeof x.format === 'string' && Object.hasOwn(formats, x.format)) ||
+    ![64, 76, 96].includes(x.seq) ||
+    !num(x.frames, 2, 64) ||
+    !num(x.from, 1, x.seq - 1) ||
+    !num(x.to, x.from + 1, x.seq) ||
+    !num(x.initial, 0, 100) ||
+    !num(x.zoom, 40, 150) ||
+    !num(x.tail, 0, 100) ||
+    !num(x.fine, 30, 240) ||
+    !Array.isArray(x.ch) ||
+    x.ch.length !== 3
+  )
+    throw Error();
+  for (const c of x.ch) {
+    if (
+      !num(c.kind, 0, 7) ||
+      !num(c.black, 0, 99) ||
+      !num(c.white, c.black + 1, 100) ||
+      !num(c.power, 20, 350) ||
+      !num(c.gain, 1, 32)
+    )
+      throw Error();
+  }
+  if (x.duration > x.seq - 2) throw Error();
+  return x;
+}
+function columns(r) {
+  // Favor square atlases. 24 is 6 by 4, 32 is 8 by 4, 48 is 8 by 6.
+  const n = r.frames,
+    base = Math.ceil(Math.sqrt(n));
+  for (let c = base; c <= 8; c++) if (n % c === 0 && c <= (2 * n) / c) return c;
+  return base;
+}
+function rows(r) {
+  return Math.ceil(r.frames / columns(r));
+}
+function source(f, r) {
+  return r.from - 1 + (f * (r.to - r.from)) / (r.frames - 1);
+}
+function growth(t, r) {
+  const base = 0.925 * (1 - Math.exp((-9.15 * t * r.speed) / 100)) + 0.075 * t;
+  return (r.initial * 0.01 + (1 - r.initial * 0.01) * base) * r.size * 0.01;
+}
+function alpha(t, r) {
+  const pos = (t * (r.seq - 1) - (r.from - 1)) / (r.to - r.from);
+  const trim = r.tail ? 1 - smooth(1 - r.tail / 100, 1, pos) : 1;
+  const onset = !r.plume && r.initial > 0 ? 1 : smooth(0, 0.064, t);
+  return onset * Math.pow(1 - smooth(r.fade * 0.01, 1, t), 0.0079 * r.decay) * r.opacity * 0.01 * trim;
+}
+
+const lin = Float32Array.from(
+  { length: 256 },
+  (_, i) => 65535 * (i <= 10 ? i / (255 * 12.92) : ((i / 255 + 0.055) / 1.055) ** 2.4),
+);
+const lut = [0x161b20, 0xe2e2e2, 0x595e63, 0x42474b].map((bg) => {
+  let out = [];
+  for (let k = 0; k < 3; k++) {
+    const m = new Uint8Array(65536),
+      bias = lin[(bg >> ((2 - k) * 8)) & 255];
+    for (let a = 0; a < 256; a++)
+      for (let v = 0; v < 256; v++) {
+        const l = (lin[v] * a + bias * (255 - a)) / (255 * 65535);
+        m[a * 256 + v] = Math.round(255 * (l <= 0.0031308 ? 12.92 * l : 1.055 * l ** (1 / 2.4) - 0.055));
+      }
+    out.push(m);
+  }
+  return out;
+});
+function composite(bytes, n, bg) {
+  const im = new ImageData(n, n),
+    dst = im.data;
+  for (let y = 0, j = 0; y < n; y++)
+    for (let x = 0; x < n; x++, j += 4) {
+      const t = lut[bg === 2 ? 2 + ((Math.floor((x * 16) / n) + Math.floor((y * 16) / n)) & 1) : bg],
+        a = bytes[j + 3] << 8;
+      dst[j] = t[0][a + bytes[j]];
+      dst[j + 1] = t[1][a + bytes[j + 1]];
+      dst[j + 2] = t[2][a + bytes[j + 2]];
+      dst[j + 3] = 255;
+    }
+  return im;
+}
+
+const JETS = [
+  0.07322, 0.045905, -0.178436, 0.11749, 0.565757, 0.271215, -0.778692, 1.175247, -0.147777, 0.02714,
+  -0.147273, 0.097783, -0.798489, 0.183084, -0.573494, 0.864206, 0.106319, -0.140575, -0.10176, 0.118087,
+  0.520012, -0.783349, -0.340517, 1.113994, 0.019666, 0.208367, -0.06582, 0.117273, 0.146726, 0.934869,
+  -0.323251, 1.015679, -0.146032, -0.132024, -0.019786, 0.103032, -0.782131, -0.610622, -0.124142,
+  0.969579, 0.230939, -0.001517, 0.023211, 0.124804, 0.981336, -0.131087, 0.140701, 1.192563, -0.159228,
+  0.147803, 0.068323, 0.115828, -0.544049, 0.666386, 0.509843, 0.942893, 0.012761, -0.157282, 0.091105,
+  0.094926, 0.171506, -0.710181, 0.68281, 0.983059, 0.092532, 0.119061, 0.147804, 0.127995, 0.332651,
+  0.450511, 0.828482, 1.154423, -0.075506, -0.012844, 0.15814, 0.126992, -0.460463, -0.121683, 0.879299,
+  1.105918,
+];
+function rotate(x, y, s) {
+  const a = (s - 48) * 2.39996;
+  return [Math.cos(a) * x - Math.sin(a) * y, Math.sin(a) * x + Math.cos(a) * y];
+}
+function offset(t, r) {
+  const c = rotate(-0.037 - 0.039 * smooth(0, 0.32, t), -0.043, r.seed);
+  return [c[0] + r.windX * 0.0054 * t, c[1] + r.windY * 0.0054 * t];
+}
+function parseColor(hex) {
+  return [1, 3, 5].map((i) => lin[parseInt(hex.slice(i, i + 2), 16)] / 65535);
+}
+function uniforms(r, i, fit = 1) {
+  const t = i / (r.seq - 1),
+    scale = growth(t, r) * fit;
+  const [x, y] = offset(t, r);
+  const a = (r.az * Math.PI) / 180,
+    b = (r.elev * Math.PI) / 180;
+  const v = new Float32Array(144);
+  v.set([
+    r.grid,
+    i,
+    r.lift * 0.01,
+    0,
+    r.mass * 0.01,
+    r.spin * 0.01,
+    r.turb * 0.01,
+    r.impulse * 0.01,
+    r.noiseSize * 0.01,
+    r.distort * 0.01,
+    r.kind,
+    r.seed,
+    r.windX * 0.01,
+    r.windY * 0.01,
+    r.oct,
+    r.evolve * 0.01,
+    scale,
+    0.25 * r.depth * Math.exp(-1.96 * t),
+    scale * x,
+    scale * y,
+    Math.sin(a) * Math.cos(b),
+    Math.sin(b),
+    Math.cos(a) * Math.cos(b),
+    r.shadow * 0.01,
+    r.key * 0.01,
+    r.ambient * 0.01,
+    r.rim * 0.01,
+    r.detail * 0.01,
+    alpha(t, r),
+    1 + 0.0082 * r.breakup * smooth(0.22, 0.96, t),
+    r.sharp * 0.01,
+    r.grain * 0.001,
+    ...parseColor(r.keyColor),
+    0.92 * 2 ** (r.exposure * 0.01),
+    ...parseColor(r.fillColor),
+    r.contrast * 0.01,
+    r.tile,
+    100 / r.gamma,
+    0,
+    0,
+  ]);
+  v.set(JETS, 48);
+  for (let j = 48; j < 128; j += 4) v.set(rotate(v[j], v[j + 1], r.seed), j);
+  if (r.plume) plumeConfig(v, r, i);
+  v[42] = i - Math.floor(i);
+  v[43] = r.seq - 1;
+  v[143] = r.fine * 0.01;
+  r.ch.forEach((c, j) => {
+    v.set([c.kind, c.black / 100, c.white / 100, c.power * 0.01], 128 + j * 4);
+    v[140 + j] = c.gain;
+  });
+  return v;
+}
+class Engine {
+  async init(onLost) {
+    const a = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' });
+    if (!a || a.info?.isFallbackAdapter)
+      throw Error(
+        'WebGPU対応のGPUが必要です。PCのEdgeかChromeで、ハードウェアアクセラレーションを有効にして開いてください。',
+      );
+    this.vendor = (a.info?.vendor || 'GPU').toUpperCase();
+    const d = (this.dev = await a.requestDevice());
+    d.lost.then(() =>
+      onLost('GPUとの接続が切れました。設定を保存し、再読込して格子を小さくしてください。'),
+    );
+    d.onuncapturederror = (e) =>
+      onLost('GPUエラー。設定を保存してページを再読込してください。 ' + e.error.message);
+    const module = d.createShaderModule({ code: $('kernel').textContent });
+    this.pipe = {};
+    await Promise.all(
+      'generate init advect correct vort forces divergence solve project pack shade ray finish'
+        .split(' ')
+        .map(async (name) => {
+          this.pipe[name] = await d.createComputePipelineAsync({
+            label: name,
+            layout: 'auto',
+            compute: { module, entryPoint: name },
+          });
+        }),
+    );
+    const B = GPUBufferUsage;
+    const filter = { magFilter: 'linear', minFilter: 'linear' };
+    this.lin = d.createSampler(filter);
+    this.rep = d.createSampler({
+      ...filter,
+      addressModeU: 'repeat',
+      addressModeV: 'repeat',
+      addressModeW: 'repeat',
+    });
+    this.conf = d.createBuffer({ size: 576, usage: B.UNIFORM | B.COPY_DST });
+    this.pixels = d.createBuffer({ size: 512 * 512 * 16, usage: B.STORAGE | B.COPY_SRC });
+    this.read = d.createBuffer({ size: 512 * 512 * 16, usage: B.MAP_READ | B.COPY_DST });
+    this.floatImage = d.createBuffer({ size: 512 * 512 * 16, usage: B.STORAGE });
+  }
+  dispatch(name, n, resources, shape) {
+    const d = this.dev,
+      pipeline = this.pipe[name];
+    const entries = Object.entries({ 0: this.conf, ...resources }).map(([k, v]) => ({
+      binding: +k,
+      resource: v instanceof GPUBuffer ? { buffer: v } : v instanceof GPUTexture ? v.createView() : v,
+    }));
+    const group = d.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries });
+    const [x, y, z] = shape || [n / 8, n / 4, n / 4];
+    return (pass) => {
+      pass.setPipeline(pipeline);
+      pass.setBindGroup(0, group);
+      pass.dispatchWorkgroups(x, y, z);
+    };
+  }
+  async simulate(r, signal, progress) {
+    const d = this.dev,
+      n = r.grid,
+      vol = n * n * n,
+      T = GPUTextureUsage,
+      B = GPUBufferUsage;
+    const job = [],
+      retain = [],
+      frames = [];
+    const tex = (k, cache = false, keep = false) => {
+      const t = d.createTexture({
+        size: [k, k, k],
+        dimension: '3d',
+        format: cache ? 'r8unorm' : 'rgba16float',
+        usage: T.TEXTURE_BINDING | (cache ? T.COPY_DST : T.STORAGE_BINDING),
+      });
+      (keep ? retain : job).push(t);
+      return t;
+    };
+    const buf = (size, usage = B.STORAGE) => {
+      const b = d.createBuffer({ size, usage });
+      job.push(b);
+      return b;
+    };
+    let ok = false,
+      scope = 0;
+    const begin = () => {
+      d.pushErrorScope('out-of-memory');
+      d.pushErrorScope('validation');
+      scope = 2;
+    };
+    const check = async () => {
+      while (scope > 0) {
+        scope--;
+        const err = await d.popErrorScope();
+        if (err) throw Error(err.message);
+      }
+    };
+    try {
+      begin();
+      const s = tex(n),
+        b = tex(n),
+        tmp = tex(n, false, true),
+        noise = tex(96, false, true);
+      const p = buf(4 * vol),
+        q = buf(4 * vol),
+        div = buf(4 * vol);
+      const compressed = buf(256 * n * n, B.STORAGE | B.COPY_SRC);
+      const bytes = 4 * 4 * 128 * r.seq,
+        box = buf(bytes, B.STORAGE | B.COPY_SRC),
+        readBox = buf(bytes, B.COPY_DST | B.MAP_READ);
+      const run = (name, res) => this.dispatch(name, n, res),
+        ns = { 5: noise, 6: this.rep };
+      const noisePass = this.dispatch('generate', 96, { 3: noise });
+      const init = run('init', { 3: b, ...ns }),
+        advect = run('advect', { 1: s, 3: b, 4: this.lin });
+      const correct = run('correct', { 1: s, 2: b, 3: tmp, 4: this.lin }),
+        vort = run('vort', { 1: tmp, 3: s });
+      const forces = run('forces', { 1: tmp, 2: s, 3: b, ...ns });
+      const divergence = run('divergence', { 1: b, 7: div });
+      const jac = run('solve', { 7: div, 8: p, 9: q }),
+        back = run('solve', { 7: div, 8: q, 9: p });
+      const project = run('project', { 1: b, 3: s, 8: p });
+      const pack = this.dispatch('pack', n, { 1: s, 10: compressed, 11: box }, [n / 32, n / 4, n / 4]);
+      function pressure(pass, k) {
+        divergence(pass);
+        for (let j = 0; j < k; j++) {
+          jac(pass);
+          back(pass);
+        }
+        project(pass);
+      }
+      await check();
+      begin();
+      for (let i = 0; i < r.seq; i++) {
+        signal.throwIfAborted();
+        d.queue.writeBuffer(this.conf, 0, uniforms(r, i));
+        const enc = d.createCommandEncoder(),
+          pass = enc.beginComputePass();
+        if (i === 0) {
+          noisePass(pass);
+          init(pass);
+          pressure(pass, 28);
+        }
+        if (i > 0)
+          for (let j = 0; j < 2; j++) {
+            advect(pass);
+            correct(pass);
+            vort(pass);
+            forces(pass);
+            pressure(pass, 8);
+          }
+        pack(pass);
+        pass.end();
+        const frame = tex(n, true, true);
+        frames.push(frame);
+        enc.copyBufferToTexture(
+          { buffer: compressed, bytesPerRow: 256, rowsPerImage: n },
+          { texture: frame },
+          [n, n, n],
+        );
+        if (i === r.seq - 1) enc.copyBufferToBuffer(box, 0, readBox, 0, bytes);
+        d.queue.submit([enc.finish()]);
+        // Bound queue depth and keep cancellation responsive.
+        await d.queue.onSubmittedWorkDone();
+        progress((i + 1) / r.seq);
+        if (i === 1 || i % 8 === 0) {
+          await check();
+          begin();
+        }
+      }
+      await check();
+      await readBox.mapAsync(GPUMapMode.READ);
+      const arr = new Uint32Array(readBox.getMappedRange());
+      let extent = 0;
+      for (let i = 0; i < r.seq - 1; i++) {
+        const [dx, dy] = offset(i / (r.seq - 1), r);
+        for (let bin = 0; bin < 128; bin++) {
+          const k = (i * 128 + bin) * 4;
+          if (!arr[k]) continue;
+          const reach = (o) => 2.36 * (arr[k + o] / n - 0.5);
+          extent = Math.max(extent, reach(0) - dx, reach(1) + dx, reach(2) - dy, reach(3) + dy);
+        }
+      }
+      readBox.unmap();
+      if (!extent) throw Error('GPUから煙の密度を読み込めませんでした。');
+      const fit = Math.min(1.6, 0.96 / (extent + 1.4 / n));
+      signal.throwIfAborted();
+      const shade = frames.map((m, j) =>
+        run('shade', { 1: m, 2: frames[j + 1] || m, 3: tmp, 4: this.lin }),
+      );
+      const ray = this.dispatch(
+        'ray',
+        n,
+        { 1: tmp, 4: this.lin, ...ns, 12: this.floatImage },
+        [64, 64, 1],
+      );
+      const finish = {};
+      for (const tile of [512, 256, 128, 64])
+        finish[tile] = this.dispatch('finish', n, { 10: this.pixels, 12: this.floatImage }, [
+          tile / 8,
+          tile / 8,
+          1,
+        ]);
+      ok = true;
+      return {
+        shade,
+        ray,
+        finish,
+        fit,
+        recipe: { ...r },
+        dispose() {
+          for (const v of retain) v.destroy();
+        },
+      };
+    } finally {
+      while (scope > 0) {
+        scope--;
+        await d.popErrorScope().catch(() => {});
+      }
+      for (const v of job) v.destroy();
+      if (!ok) for (const v of retain) v.destroy();
+    }
+  }
+  async frame(sim, r, i) {
+    const d = this.dev,
+      size = r.tile * r.tile * 16;
+    i = Math.min(sim.recipe.seq - 1, Math.max(0, source(i, r)));
+    d.queue.writeBuffer(this.conf, 0, uniforms(r, i, sim.fit));
+    const enc = d.createCommandEncoder(),
+      pass = enc.beginComputePass();
+    if (i < r.seq - 1) sim.shade[Math.floor(i)](pass);
+    sim.ray(pass);
+    sim.finish[r.tile](pass);
+    pass.end();
+    enc.copyBufferToBuffer(this.pixels, 0, this.read, 0, size);
+    d.queue.submit([enc.finish()]);
+    await this.read.mapAsync(GPUMapMode.READ, 0, size);
+    const bytes = new Uint8Array(this.read.getMappedRange(0, size)).slice();
+    this.read.unmap();
+    return bytes;
+  }
+}
+
+const crc = Uint32Array.from({ length: 256 }, (_, i) => {
+  let x = i;
+  for (let j = 0; j < 8; j++) x = (x & 1 ? 0xedb88320 : 0) ^ (x >>> 1);
+  return x;
+});
+function word(x) {
+  return Uint8Array.of(x >>> 24, x >>> 16, x >>> 8, x);
+}
+function chunk(name, data) {
+  const tag = new TextEncoder().encode(name);
+  let v = -1;
+  for (const arr of [tag, data]) for (const b of arr) v = crc[(v ^ b) & 255] ^ (v >>> 8);
+  return new Blob([word(data.length), tag, data, word(~v)]);
+}
+
+// Single-part, uncompressed scanline OpenEXR. B, G, R as linear IEEE 754 binary16.
+function exrHeader(w, h) {
+  const a = [];
+  function str(s) {
+    for (const c of s) a.push(c.charCodeAt(0));
+    a.push(0);
+  }
+  function int(v) {
+    a.push(v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255);
+  }
+  function attribute(k, t, len) {
+    str(k);
+    str(t);
+    int(len);
+  }
+  int(20000630);
+  int(2);
+  attribute('channels', 'chlist', 55);
+  for (const ch of 'BGR') {
+    str(ch);
+    int(1);
+    int(0);
+    int(1);
+    int(1);
+  }
+  a.push(0);
+  attribute('compression', 'compression', 1);
+  a.push(0);
+  for (const name of ['dataWindow', 'displayWindow']) {
+    attribute(name, 'box2i', 16);
+    int(0);
+    int(0);
+    int(w - 1);
+    int(h - 1);
+  }
+  attribute('lineOrder', 'lineOrder', 1);
+  a.push(0);
+  attribute('pixelAspectRatio', 'float', 4);
+  int(0x3f800000);
+  attribute('screenWindowCenter', 'v2f', 8);
+  int(0);
+  int(0);
+  attribute('screenWindowWidth', 'float', 4);
+  int(0x3f800000);
+  a.push(0);
+  return new Uint8Array(a);
+}
+async function exportSheet(r, signal, report) {
+  const s = r.tile,
+    cols = columns(r),
+    w = s * cols,
+    h = s * rows(r),
+    exr = r.format === 'exr';
+  const { ext, channels: c } = formats[r.format];
+  const prefix = ext === 'png' ? 1 : 0;
+  const stride = exr ? 8 + w * 6 : prefix + w * c,
+    buf = new Uint8Array(h * stride);
+  const half = exr ? new Uint16Array(buf.buffer) : null;
+  for (let i = 0; i < r.frames; i++) {
+    signal.throwIfAborted();
+    const p = await getBytes(i, r, epoch);
+    const floats = exr ? new Uint16Array(p.buffer, 8 * s * s) : null;
+    const ox = (i % cols) * s,
+      oy = Math.floor(i / cols) * s;
+    for (let y = 0; y < s; y++) {
+      const line = (oy + y) * stride;
+      if (exr) {
+        for (let ch = 0; ch < 3; ch++) {
+          let pos = line / 2 + 4 + w * (2 - ch) + ox;
+          for (let x = 0, j = 4 * y * s + ch; x < s; x++, j += 4) half[pos++] = floats[j];
+        }
+      } else if (c === 3) {
+        let pos = prefix + line + 3 * ox;
+        for (let x = 0, k = 4 * s * (s + y); x < s; x++, k += 4) {
+          buf[pos++] = p[k];
+          buf[pos++] = p[k + 1];
+          buf[pos++] = p[k + 2];
+        }
+      } else buf.set(p.subarray(y * s * 4, (y + 1) * s * 4), prefix + line + 4 * ox);
+    }
+    report(((i + 1) * 83) / r.frames);
+    if (i % 4 === 0) await sleep(0);
+  }
+  signal.throwIfAborted();
+  if (exr) {
+    const header = exrHeader(w, h),
+      offsets = new Uint8Array(8 * h);
+    const directory = new DataView(offsets.buffer),
+      lines = new DataView(buf.buffer);
+    for (let y = 0; y < h; y++) {
+      directory.setUint32(8 * y, header.length + offsets.length + stride * y, true);
+      lines.setUint32(stride * y, y, true);
+      lines.setUint32(stride * y + 4, 6 * w, true);
+    }
+    return new Blob([header, offsets, buf], { type: 'image/x-exr' });
+  }
+  if (ext === 'tiff') return encodeTiff(w, h, c, buf);
+  if (ext === 'tga') return encodeTga(w, h, c, buf);
+  for (let i = 0; i < h; i++) {
+    const pos = i * stride;
+    buf[pos] = 1;
+    for (let j = pos + w * c; j > pos + c; j--) buf[j] -= buf[j - c];
+  }
+  const stream = new Blob([buf]).stream().pipeThrough(new CompressionStream('deflate'));
+  const compressed = new Uint8Array(await new Response(stream).arrayBuffer());
+  report(96);
+  await sleep(0);
+  signal.throwIfAborted();
+  const profile = c === 4 ? [chunk('sRGB', Uint8Array.of(0))] : [];
+  return new Blob(
+    [
+      Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10),
+      chunk('IHDR', Uint8Array.of(...word(w), ...word(h), 8, c === 4 ? 6 : 2, 0, 0, 0)),
+      ...profile,
+      chunk('IDAT', compressed),
+      chunk('IEND', new Uint8Array()),
+    ],
+    { type: 'image/png' },
+  );
+}
+
+const float16 = Float32Array.from(
+  { length: 32768 },
+  (_, v) => (v < 1024 ? v : 1024 + (v & 1023)) * 2 ** (Math.max(1, v >> 10) - 25),
+);
+// Demonstration material: R is alpha, G is premultiplied grey, B adds warm light.
+const tone = Uint8Array.from({ length: 65536 }, (_, i) => {
+  const t = i / 2048;
+  return Math.round(255 * (1 - Math.exp(-t)) ** (1 / 2.2));
+});
+function preview(p, s, view = ui.view) {
+  if (view === 'smoke') return composite(p, s, ui.bg);
+  const im = new ImageData(s, s),
+    d = im.data,
+    markers = s * s * 4;
+  if (view === 'rgb') {
+    d.set(p.subarray(markers, markers * 2));
+    return im;
+  }
+  if (view === 'glow') {
+    const half = new Uint16Array(p.buffer, markers * 2);
+    for (let j = 0; j < markers; j += 4) {
+      const a = Math.min(1, float16[half[j]]),
+        g = float16[half[j + 1]],
+        b = float16[half[j + 2]];
+      const base = 0.01 * (1 - a) + g;
+      for (let k = 0; k < 3; k++)
+        d[j + k] =
+          tone[Math.min(65535, Math.round(2048 * (base + b * (k === 0 ? 1 : k === 1 ? 0.31 : 0.046))))];
+      d[j + 3] = 255;
+    }
+  } else {
+    const k = 'RGB'.indexOf(view);
+    for (let j = 0; j < markers; j += 4) {
+      d[j] = d[j + 1] = d[j + 2] = p[markers + j + k];
+      d[j + 3] = 255;
+    }
+  }
+  return im;
+}
+
+let recipe = { ...defaults };
+const engine = new Engine();
+const ui = {
+  view: 'smoke',
+  frame: 8,
+  play: false,
+  loop: true,
+  sheet: false,
+  bg: 0,
+  changed: true,
+  draw: true,
+  busy: true,
+};
+const art = $('art'),
+  ctx = art.getContext('2d', { alpha: false });
+const cache = new Map(),
+  sheet = document.createElement('canvas');
+let sim = null,
+  ready = false,
+  fatal = '',
+  calc = null,
+  pending = null,
+  delay = 0,
+  epoch = 0;
+let start = 0,
+  toastTimer,
+  exportJob,
+  previous,
+  attempts = 0;
+const preset = {
+  soft: { spin: 26, turb: 20, distort: 40, detail: 32, depth: 87, seed: 11 },
+  curl: { impulse: 125, spin: 146, turb: 118, detail: 95, kind: 0, seed: 63 },
+  rise: {},
+  ribbon: {
+    count: 0,
+    wide: 5,
+    tall: 3,
+    originX: 43,
+    bloomX: 60,
+    bloomY: 78,
+    duration: 44,
+    spin: 134,
+    lift: 112,
+    turb: 140,
+    seed: 19,
+    opacity: 85,
+    fade: 57,
+  },
+  diagonal: {
+    originX: 20,
+    originY: 12,
+    bloomX: 60,
+    bloomY: 58,
+    count: 3,
+    ball: 124,
+    wide: 5,
+    seed: 69,
+    spread: 92,
+    duration: 29,
+  },
+  standard: {},
+  drift: {
+    windX: 79,
+    windY: 18,
+    impulse: 70,
+    spin: 118,
+    lift: 18,
+    decay: 64,
+    fade: 34,
+    kind: 0,
+    speed: 72,
+    az: 60,
+    seed: 36,
+  },
+  mist: {
+    lift: 164,
+    windY: 48,
+    impulse: 33,
+    spin: 42,
+    turb: 43,
+    depth: 52,
+    contrast: 82,
+    fade: 44,
+    decay: 72,
+    speed: 50,
+    kind: 0,
+    seed: 57,
+    opacity: 78,
+  },
+  ember: {
+    az: -95,
+    elev: 24,
+    keyColor: '#ffb568',
+    fillColor: '#664ebe',
+    rim: 178,
+    ambient: 92,
+    depth: 148,
+    shadow: 88,
+    key: 165,
+    spin: 120,
+    seed: 55,
+  },
+  ice: {
+    keyColor: '#76ecff',
+    fillColor: '#ab73ff',
+    rim: 225,
+    key: 148,
+    ambient: 78,
+    az: -79,
+    elev: 36,
+    seed: 41,
+    kind: 2,
+    spin: 138,
+    detail: 112,
+  },
+};
+// Reusable playback and graph controls.
+function icon(name) {
+  return '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#' + name + '"/></svg>';
+}
+for (const el of document.querySelectorAll('[data-icon]')) el.innerHTML = icon(el.dataset.icon);
+function toast(msg, ms = 3200) {
+  const b = $('toast');
+  b.hidden = false;
+  b.textContent = msg;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (b.hidden = true), ms);
+}
+function save(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+function pressed(el, on) {
+  el.setAttribute('aria-pressed', String(on));
+}
+function syncTime() {
+  start = performance.now() - (ui.frame * 1000) / recipe.fps;
+}
+function seek(f) {
+  const r = recipe;
+  f = Math.min(r.frames - 1, Math.max(0, f));
+  ui.frame = f;
+  ui.draw = true;
+  $('num').textContent = String(f + 1).padStart(2, '0');
+  $('total').textContent = r.frames;
+  const time = source(f, r) + 1;
+  $('srcFrame').textContent = '元 ' + (Number.isInteger(time) ? time : time.toFixed(1));
+  $('needle').style.left = (100 * f) / (r.frames - 1) + '%';
+  $('seek').max = r.frames;
+  $('seek').value = f + 1;
+  const c = columns(r),
+    h = rows(r);
+  const st = $('selection').style;
+  st.width = 100 / c + '%';
+  st.height = 100 / h + '%';
+  st.left = ((f % c) * 100) / c + '%';
+  st.top = (Math.floor(f / c) * 100) / h + '%';
+}
+function curves() {
+  const f = recipe.frames;
+  const t = (u) => source((f - 1) * u, recipe) / (recipe.seq - 1);
+  const curve = (fn) =>
+    Array.from(
+      { length: 253 },
+      (_, i) => (i ? 'L' : 'M') + i * 2.5 + ' ' + (52 - 50 * fn(t(i / 252), recipe)).toFixed(2),
+    ).join('');
+  const envelope = (t, r) =>
+    r.plume
+      ? Number(t * (r.seq - 1) >= 0.5 && t * (r.seq - 1) <= r.duration + 0.5)
+      : growth(t, r) / Math.max(1, r.size / 100);
+  $('growth').setAttribute('d', curve(envelope));
+  const d = curve(alpha);
+  $('opacityCurve').setAttribute('d', d);
+  $('fill').setAttribute('d', d + 'Z');
+  const ticks = document.querySelector('.ticks');
+  ticks.replaceChildren();
+  let path = 'M0 52H630';
+  const step = Math.ceil(f / 8);
+  const list = [1];
+  for (let n = step; n < f; n += step) if (n > 1 && n < f - step * 0.48) list.push(n);
+  list.push(f);
+  for (const n of list) {
+    const q = (n - 1) / (f - 1),
+      b = document.createElement('span');
+    b.textContent = n;
+    b.style.left = 100 * q + '%';
+    ticks.appendChild(b);
+    path += 'M' + 630 * q + ' 0v56';
+  }
+  $('lines').setAttribute('d', path);
+}
+function setFps(v) {
+  recipe.fps = v;
+  seconds();
+  $('fps').value = v;
+  $('length').textContent = (recipe.frames / v).toFixed(2) + ' 秒';
+  syncTime();
+}
+for (const [key, f] of Object.entries(formats)) $('format').add(new Option(f.label, key));
+function specs() {
+  const r = recipe,
+    w = columns(r),
+    h = rows(r),
+    extra = w * h - r.frames;
+  $('layout').textContent =
+    r.frames + 'コマ　' + w + '列 × ' + h + '行' + (extra ? '　余白' + extra : '');
+  $('dims').value = w * r.tile + ' × ' + h * r.tile + ' px';
+  $('format').value = r.format;
+  $('download').lastChild.textContent = formats[r.format].label + 'を書き出す';
+  $('screen').style.setProperty('--ratio', ui.sheet ? w / h : 1);
+  $('length').textContent = (r.frames / r.fps).toFixed(2) + ' 秒';
+  seek(ui.frame);
+  syncTime();
+}
+function size(v) {
+  recipe.tile = v;
+  $('tile').value = v;
+  specs();
+  changed();
+}
+function controls() {
+  const r = recipe,
+    trim = $('trim'),
+    used = r.to - r.from + 1;
+  for (const k of ['from', 'to']) {
+    $(k).max = r.seq;
+    $(k).value = r[k];
+    $(k + 'Num').max = r.seq;
+    $(k + 'Num').value = r[k];
+    trim.style.setProperty(k === 'from' ? '--in' : '--out', (100 * (r[k] - 1)) / (r.seq - 1) + '%');
+  }
+  $('countNum').value = r.frames;
+  $('span').value = used + 'コマ';
+  $('seq').value = r.seq;
+  $('presets').value = r.type;
+  $('look').value = r.look;
+  $('duration').max = $('durationValue').max = r.seq - 2;
+  updateNumber('duration');
+  for (const n of [24, 64]) pressed($('quick' + n), n === r.frames);
+  pressed($('omit'), r.from === 13 && r.to === 76 && r.seq === 76);
+  pressed($('entire'), r.from === 1 && r.to === r.seq && r.initial === 0);
+  pressed($('large'), r.from === 1 && r.initial > 0);
+  $('hint').textContent =
+    used === r.frames
+      ? '1コマずつ、そのまま書き出します。'
+      : used + 'コマ分の動きを等間隔で' + r.frames + 'コマにします。';
+  drawControl('initial', r.initial);
+  drawControl('tail', r.tail);
+  seconds();
+  specs();
+  curves();
+  channelPanel();
+}
+function editCut(values, first = false) {
+  const r = recipe,
+    old = r.seq;
+  const pos = ui.frame / (r.frames - 1);
+  Object.assign(r, values);
+  r.duration = Math.min(r.duration, r.seq - 2);
+  seek(first ? 0 : Math.round(pos * (r.frames - 1)));
+  controls();
+  changed();
+  if (r.seq !== old) userChange(['seq']);
+}
+for (const [id, lo, hi] of [
+  ['from', 1, 95],
+  ['to', 2, 96],
+]) {
+  const set = (n) => {
+    const value =
+      id === 'from'
+        ? Math.max(1, Math.min(recipe.to - 1, n))
+        : Math.min(recipe.seq, Math.max(recipe.from + 1, n));
+    editCut({ [id]: value });
+    if (!ui.play) seek(id === 'from' ? 0 : recipe.frames - 1);
+  };
+  $(id).oninput = (e) => set(+e.target.value);
+  bindNumber($(id + 'Num'), () => recipe[id], set, lo, hi);
+}
+$('seq').oninput = (e) => {
+  const n = Number(e.target.value),
+    r = recipe;
+  const end = r.to === r.seq ? n : Math.min(n, r.to);
+  editCut({ seq: n, to: end, from: Math.min(r.from, end - 1) });
+};
+for (const n of [24, 64]) $('quick' + n).onclick = () => editCut({ frames: n });
+bindNumber(
+  $('countNum'),
+  () => recipe.frames,
+  (v) => editCut({ frames: v }),
+  2,
+  64,
+);
+$('entire').onclick = () => editCut({ from: 1, to: recipe.seq, initial: 0, tail: 0 }, true);
+$('omit').onclick = () => editCut({ seq: 76, from: 13, to: 76, initial: 0, tail: 0, frames: 64 }, true);
+$('large').onclick = () => editCut({ from: 1, to: recipe.seq, initial: 90, tail: 0 }, true);
+function field(parent, key, title, lo, hi, unit, get, set) {
+  const box = document.createElement('div');
+  box.className = 'adjustment';
+  box.innerHTML =
+    '<label for="' +
+    key +
+    '">' +
+    title +
+    '</label><input type="range" id="' +
+    key +
+    '" min="' +
+    lo +
+    '" max="' +
+    hi +
+    '"><span class="number"><input type="number" aria-label="' +
+    title +
+    ' ' +
+    unit +
+    '" min="' +
+    lo +
+    '" max="' +
+    hi +
+    '" id="' +
+    key +
+    'Value">' +
+    unit +
+    '</span>';
+  $(parent).appendChild(box);
+  $(key).oninput = (e) => set(Number(e.target.value));
+  bindNumber($(key + 'Value'), get, set, lo, hi);
+  return box;
+}
+function drawControl(k, v) {
+  const el = $(k);
+  el.value = v;
+  el.style.setProperty('--stop', (100 * (v - el.min)) / (el.max - el.min) + '%');
+  $(k + 'Value').value = v;
+}
+field(
+  'cutFields',
+  'initial',
+  '初期サイズ',
+  0,
+  100,
+  '%',
+  () => recipe.initial,
+  (v) => editCut({ initial: v }),
+).classList.add('burstOnly');
+field(
+  'cutFields',
+  'tail',
+  '終端フェード',
+  0,
+  100,
+  '%',
+  () => recipe.tail,
+  (v) => editCut({ tail: v }),
+);
+
+function play(active) {
+  ui.play = active && !ui.busy && !exportJob;
+  if (ui.play && ui.frame === recipe.frames - 1) seek(0);
+  syncTime();
+  $('toggle').setAttribute('aria-label', ui.play ? '一時停止' : '再生');
+  $('toggle').firstElementChild.innerHTML = icon(ui.play ? 'pause' : 'play');
+}
+function go(f) {
+  play(false);
+  seek(Math.min(recipe.frames - 1, Math.max(0, f)));
+}
+function mode(sheet) {
+  if (sheet && ui.view === 'split') view('rgb');
+  ui.sheet = sheet;
+  showGuide();
+  specs();
+  pressed($('manyBtn'), sheet);
+  pressed($('oneBtn'), !sheet);
+  $('selection').hidden = !sheet;
+  art.style.cursor = sheet ? 'pointer' : 'default';
+  ui.changed = ui.draw = true;
+}
+
+function dirty() {
+  return !sim || simKeys.some((k) => recipe[k] !== sim.recipe[k]);
+}
+function status() {
+  const outdated = dirty(),
+    bad = !!fatal;
+  ui.busy = bad || !!calc || !sim;
+  $('download').disabled = ui.busy || outdated;
+  $('calculate').disabled = bad || !ready;
+  $('toggle').disabled = ui.busy;
+  $('calculate').textContent = calc ? '中止' : '再計算';
+  $('bar').style.width = (calc ? calc.percent : 0) + '%';
+  const text = bad
+    ? 'GPUを利用できません'
+    : !ready
+      ? 'GPUを準備中'
+      : calc
+        ? '流体計算中  ' + calc.percent + '%'
+        : outdated
+          ? '流体の変更は未反映'
+          : engine.vendor + '   ·   ' + sim.recipe.grid + '³   ·   計算済み';
+  $('status').textContent = text;
+  $('status').classList.toggle('pending', outdated || bad || !!calc);
+  $('busy').classList.toggle('subtle', !!sim && !bad);
+  $('busy').hidden = !(ui.busy || outdated);
+  $('busy').textContent = bad
+    ? fatal
+    : !ready
+      ? 'GPUを準備中…'
+      : calc
+        ? '流体計算中  ' + calc.percent + '%'
+        : sim
+          ? '再計算前の流れを表示中'
+          : '「再計算」を押してください';
+}
+function fail(error) {
+  fatal = String(error);
+  play(false);
+  exportJob?.abort();
+  calc?.abort();
+  status();
+}
+function changed() {
+  ui.changed = ui.draw = true;
+  epoch++;
+  cache.clear();
+}
+function plan() {
+  clearTimeout(delay);
+  status();
+  if (ready && !fatal && dirty() && $('auto').checked)
+    delay = setTimeout(() => {
+      if (!calc && !exportJob && dirty()) calculate();
+    }, 450);
+}
+async function calculate() {
+  if (!ready || fatal || calc || exportJob) return;
+  clearTimeout(delay);
+  const computing = { ...recipe },
+    ctrl = (calc = new AbortController());
+  ctrl.percent = 0;
+  status();
+  attempts++;
+  let retry = true;
+  try {
+    if (pending) await pending;
+    const result = await engine.simulate(computing, ctrl.signal, (f) => {
+      ctrl.percent = Math.floor(f * 100);
+      status();
+    });
+    if (ctrl.signal.aborted) {
+      result.dispose();
+      ctrl.signal.throwIfAborted();
+    }
+    sim?.dispose();
+    sim = result;
+    changed();
+  } catch (e) {
+    if (ctrl.signal.aborted) {
+      retry = ctrl.restart;
+    } else {
+      retry = false;
+      console.error(e);
+      toast(
+        '計算できませんでした。格子を小さくして再計算してください。 ' + e.message.slice(0, 160),
+        7000,
+      );
+    }
+  } finally {
+    calc = null;
+    syncTime();
+    status();
+    ui.draw = true;
+    if (retry && dirty()) plan();
+  }
+}
+$('calculate').onclick = () => {
+  if (calc) {
+    clearTimeout(delay);
+    calc.restart = false;
+    calc.abort();
+  } else calculate();
+};
+$('auto').onchange = plan;
+function renderRecipe() {
+  const r = { ...recipe };
+  for (const k of simKeys) r[k] = sim.recipe[k];
+  return r;
+}
+async function getBytes(i, r, stamp) {
+  if (cache.has(i)) return cache.get(i);
+  const data = await engine.frame(sim, r, i);
+  if (epoch === stamp) cache.set(i, data);
+  return data;
+}
+async function draw(stamp) {
+  const r = renderRecipe(),
+    s = r.tile;
+  if (ui.sheet) {
+    if (!ui.changed) return;
+    ui.changed = false;
+    const tile = Math.min(112, s);
+    sheet.width = sheet.height = s;
+    const small = sheet.getContext('2d');
+    const cols = columns(r);
+    art.width = tile * cols;
+    art.height = tile * rows(r);
+    ctx.fillStyle = '#161b20';
+    ctx.fillRect(0, 0, art.width, art.height);
+    ctx.imageSmoothingQuality = 'high';
+    for (let i = 0; i < r.frames; i++) {
+      if (i % 8 === 7) await sleep(0);
+      if (stamp !== epoch || ui.busy || exportJob || !ui.sheet) {
+        ui.changed = ui.draw = true;
+        return;
+      }
+      const p = await getBytes(i, r, stamp);
+      small.putImageData(preview(p, s), 0, 0);
+      ctx.drawImage(sheet, (i % cols) * tile, Math.floor(i / cols) * tile, tile, tile);
+    }
+  } else {
+    const i = ui.frame,
+      p = await getBytes(i, r, stamp);
+    if (stamp !== epoch || ui.sheet) return;
+    const split = ui.view === 'split',
+      edge = split ? s * 2 : s;
+    if (art.width !== edge || art.height !== edge) art.width = art.height = edge;
+    if (split) {
+      ['smoke', 'R', 'G', 'B'].forEach((ch, i) =>
+        ctx.putImageData(preview(p, s, ch), (i % 2) * s, Math.floor(i / 2) * s),
+      );
+    } else ctx.putImageData(preview(p, s), 0, 0);
+    ui.changed = false;
+  }
+}
+function loop(now) {
+  if (ui.play && !ui.busy) {
+    const t = Math.max(0, Math.floor(((now - start) * recipe.fps) / 1000));
+    if (t >= recipe.frames && !ui.loop) {
+      play(false);
+      seek(recipe.frames - 1);
+    } else if (ui.frame !== t % recipe.frames) seek(t % recipe.frames);
+  }
+  if (!pending && !ui.busy && !exportJob && ui.draw) {
+    ui.draw = false;
+    pending = draw(epoch)
+      .catch((e) => fail('描画に失敗しました。' + e.message))
+      .finally(() => {
+        pending = null;
+        inspect();
+      });
+  }
+  requestAnimationFrame(loop);
+}
+
+for (const el of document.querySelectorAll('[data-page]')) el.onclick = () => tab(el.dataset.page);
+function wind() {
+  const x = recipe.windX * 0.48,
+    y = -recipe.windY * 0.48;
+  const len = Math.hypot(x, y) || 1,
+    dx = x / len,
+    dy = y / len;
+  $('tip').setAttribute('cx', x);
+  $('tip').setAttribute('cy', y);
+  $('tip').setAttribute('r', len < 12 ? 5 : 2);
+  const wing = (s) => [x - 11 * dx + 6 * s * dy, y - 11 * dy - 6 * s * dx].join(' ');
+  $('arrow').setAttribute(
+    'd',
+    'M0 0L' + x + ' ' + y + (len < 12 ? '' : 'M' + wing(1) + 'L' + x + ' ' + y + 'L' + wing(-1)),
+  );
+}
+function userChange(keys) {
+  if (keys.some((k) => lookKeys.includes(k))) {
+    recipe.look = 'custom';
+    $('look').value = 'custom';
+  }
+  showGuide();
+  curves();
+  if (keys.some((k) => simKeys.includes(k))) {
+    if (calc) {
+      calc.restart = true;
+      calc.abort();
+    }
+    plan();
+  } else changed();
+}
+function setWind(x, y) {
+  recipe.windX = x;
+  recipe.windY = y;
+  updateNumber('windX');
+  updateNumber('windY');
+  wind();
+  userChange(['windX']);
+}
+const pad = $('pad');
+function drag(e) {
+  if (!pad.hasPointerCapture(e.pointerId)) return;
+  const rect = pad.getBoundingClientRect();
+  const map = (u) => Math.round(Math.max(-100, Math.min(100, (((u - 0.5) * 116) / 48) * 100)));
+  setWind(map((e.clientX - rect.left) / rect.width), -map((e.clientY - rect.top) / rect.height));
+}
+pad.onpointerdown = (e) => {
+  if (e.button === 0) {
+    pad.setPointerCapture(e.pointerId);
+    drag(e);
+  }
+};
+pad.onpointermove = drag;
+$('zero').onclick = () => setWind(0, 0);
+function updateNumber(k) {
+  const el = $(k),
+    v = recipe[k];
+  el.value = v;
+  el.style.setProperty('--stop', (100 * (v - el.min)) / (el.max - el.min) + '%');
+  $(k + 'Value').value = k === 'exposure' || k === 'gamma' ? (v / 100).toFixed(2) : v;
+}
+function bindNumber(el, get, set, lo, hi, div = 1) {
+  el.onfocus = () => el.select();
+  el.onchange = () => {
+    const n = Math.round(el.valueAsNumber * div);
+    if (!Number.isFinite(n)) {
+      el.value = get() / div;
+      return;
+    }
+    const v = Math.min(hi, Math.max(lo, n));
+    if (v !== n) toast(lo / div + '〜' + hi / div + ' の範囲に調整しました');
+    set(v);
+  };
+  el.onkeydown = (e) => {
+    if (e.key === 'Escape') {
+      el.value = get() / div;
+      el.blur();
+    }
+    if (e.key === 'Enter') el.blur();
+  };
+}
+for (const [page, list] of Object.entries(groups)) {
+  for (const [k, title, lo, hi, def, unit = '%'] of list) {
+    const box = document.createElement('div');
+    box.className = 'adjustment';
+    const div = unit === 'EV' || unit === '×' ? 100 : 1;
+    box.innerHTML =
+      '<label for="' +
+      k +
+      '">' +
+      title +
+      '</label><input type="range" id="' +
+      k +
+      '" min="' +
+      lo +
+      '" max="' +
+      hi +
+      '"><span class="number"><input type="number" aria-label="' +
+      title +
+      ' ' +
+      unit +
+      '" step="' +
+      1 / div +
+      '" min="' +
+      lo / div +
+      '" max="' +
+      hi / div +
+      '" id="' +
+      k +
+      'Value">' +
+      unit +
+      '</span>';
+    (k.startsWith('wind') ? $('winds') : $(page).querySelector('.sliders')).appendChild(box);
+    const set = (v) => {
+      recipe[k] = k === 'duration' ? Math.min(v, recipe.seq - 2) : v;
+      updateNumber(k);
+      if (k.startsWith('wind')) wind();
+      if (page === 'time') curves();
+      userChange([k]);
+    };
+    $(k).oninput = (e) => set(+e.target.value);
+    $(k).ondblclick = () => set(defaults[k]);
+    bindNumber($(k + 'Value'), () => recipe[k], set, lo, hi, div);
+  }
+}
+function seed(v) {
+  recipe.seed = v;
+  $('seed').value = v;
+  userChange(['seed']);
+}
+bindNumber($('seed'), () => recipe.seed, seed, 0, 65535);
+$('shuffle').onclick = () => seed((recipe.seed + 1 + Math.floor(Math.random() * 65535)) % 65536);
+for (const k of ['form', 'plume', 'kind', 'grid', 'keyColor', 'fillColor']) {
+  $(k).oninput = (e) => {
+    recipe[k] = k.includes('Color') ? e.target.value : Number(e.target.value);
+    userChange([k]);
+  };
+}
+function apply(r) {
+  recipe = { ...r };
+  for (const [k] of params) updateNumber(k);
+  for (const k of ['form', 'plume', 'kind', 'seed', 'grid', 'keyColor', 'fillColor']) $(k).value = r[k];
+  activePage.fluid = r.plume ? 'emitter' : 'flow';
+  tab('cut');
+  controls();
+  curves();
+  wind();
+  setFps(r.fps);
+  size(r.tile);
+  userChange(simKeys);
+}
+const families = {
+  fluid: ['emitter', 'cloud', 'flow', 'noise'],
+  cut: ['cut', 'time'],
+  style: ['grade', 'light'],
+  pack: ['pack'],
+};
+const activePage = { fluid: 'flow', cut: 'cut', style: 'grade', pack: 'pack' };
+function tab(name) {
+  const cat = Object.keys(families).find((k) => families[k].includes(name));
+  activePage[cat] = name;
+  $('appearance').hidden = cat !== 'style';
+  $('tabs').hidden = cat === 'pack';
+  for (const el of document.querySelectorAll('[data-family]')) pressed(el, el.dataset.family === cat);
+  for (const el of document.querySelectorAll('[data-page]')) {
+    const p = el.dataset.page;
+    el.hidden =
+      !families[cat].includes(p) || p === 'pack' || (!recipe.plume && ['emitter', 'cloud'].includes(p));
+    pressed(el, name === p);
+    $(p).hidden = name !== p;
+    el.style.setProperty('--tint', getComputedStyle($(p)).getPropertyValue('--accent'));
+  }
+  $('panes').scrollTop = 0;
+}
+for (const el of document.querySelectorAll('[data-family]')) {
+  el.onclick = () => {
+    const group = el.dataset.family;
+    tab(activePage[group]);
+    if (group === 'pack' && ui.view === 'smoke') view('rgb');
+    if (group !== 'pack' && ui.view !== 'smoke') view('smoke');
+  };
+}
+function view(name) {
+  if (name === 'split' && ui.sheet) mode(false);
+  ui.view = name;
+  document.body.dataset.view = name;
+  for (const b of document.querySelectorAll('#views button')) pressed(b, b.dataset.view === name);
+  ui.changed = ui.draw = true;
+  if ('RGB'.includes(name)) editing = 'RGB'.indexOf(name);
+  if (name !== 'smoke') {
+    placing = false;
+    showGuide();
+  }
+  $('pix').hidden = true;
+  channelPanel();
+}
+for (const b of document.querySelectorAll('#views button')) {
+  b.onclick = () => view(b.dataset.view);
+}
+let editing = 2;
+const channelKeys = ['black', 'white', 'power', 'gain'];
+function channelPanel() {
+  const ch = recipe.ch[editing];
+  $('mapTitle').textContent = 'RGB'[editing] + ' に入れる値';
+  $('signal').value = ch.kind;
+  const short = ['不透明度', '陰影', 'ハイライト', '影', '輝度', '赤', '緑', '青'];
+  for (let j = 0; j < 3; j++) {
+    const card = $('card' + j);
+    card.querySelector('span').textContent = short[recipe.ch[j].kind];
+    pressed(card, j === editing);
+  }
+  $('pack').style.setProperty('--accent', ['#ff868f', '#7de3ae', '#87b5ff'][editing]);
+  for (const k of channelKeys) drawControl(k, ch[k]);
+}
+function updateChannel(k, n) {
+  const ch = { ...recipe.ch[editing], [k]: n };
+  if (ch.white <= ch.black) {
+    if (k === 'black') ch.white = ch.black + 1;
+    else ch.black = ch.white - 1;
+  }
+  recipe.ch = recipe.ch.map((item, j) => (j === editing ? ch : item));
+  channelPanel();
+  changed();
+}
+for (const [j, k] of Array.from('RGB').entries()) {
+  const btn = document.createElement('button');
+  btn.dataset.key = k;
+  btn.id = 'card' + j;
+  btn.innerHTML = '<b>' + k + '</b><span></span>';
+  document.querySelector('.channelcards').appendChild(btn);
+  btn.onclick = () => {
+    editing = j;
+    view(ui.view === 'split' ? 'split' : k);
+  };
+}
+for (const [j, s] of signalNames.entries()) $('signal').add(new Option(s, j));
+for (const [k, title, lo, hi, unit] of [
+  ['black', '黒点', 0, 99, '%'],
+  ['white', '白点', 1, 100, '%'],
+  ['power', 'コントラスト', 20, 350, '%'],
+  ['gain', 'HDR倍率', 1, 32, '×'],
+])
+  field(
+    'chFields',
+    k,
+    title,
+    lo,
+    hi,
+    unit,
+    () => recipe.ch[editing][k],
+    (v) => updateChannel(k, v),
+  );
+$('signal').oninput = (e) => updateChannel('kind', +e.target.value);
+$('restoreCh').onclick = () => {
+  previous = { ...recipe };
+  recipe.ch = chDefaults;
+  channelPanel();
+  changed();
+};
+$('format').onchange = (e) => {
+  recipe.format = e.target.value;
+  specs();
+  if (formats[recipe.format].channels === 4) view('smoke');
+  else {
+    tab('pack');
+    view(recipe.format === 'exr' ? 'glow' : 'rgb');
+  }
+};
+let pointer = null;
+function inspect() {
+  const p = pointer,
+    s = recipe.tile,
+    bytes = cache.get(ui.frame),
+    o = $('pix');
+  o.hidden = !p || ui.sheet || ui.busy || !bytes || ui.view === 'smoke';
+  if (o.hidden) return;
+  const map = (u) => Math.min(s - 1, Math.floor(s * (ui.view === 'split' ? (u * 2) % 1 : u)));
+  const j = 4 * (map(p.y) * s + map(p.x));
+  const hdr = recipe.format === 'exr' || ui.view === 'glow';
+  const half = new Uint16Array(bytes.buffer, s * s * 8);
+  const v = (i) => (hdr ? float16[half[j + i]] : bytes[4 * s * s + j + i] / 255);
+  o.textContent =
+    (hdr ? 'HDR' : '8-bit') +
+    '   ' +
+    ['R', 'G', 'B'].map((c, i) => c + ' ' + v(i).toFixed(3)).join('    ');
+}
+art.onpointermove = (e) => {
+  const b = art.getBoundingClientRect();
+  pointer = { x: (e.clientX - b.left) / b.width, y: (e.clientY - b.top) / b.height };
+  inspect();
+};
+art.onpointerleave = () => {
+  pointer = null;
+  inspect();
+};
+const looks = {
+  base: {},
+  air: { detail: 34, fine: 70, depth: 48, contrast: 74, sharp: -64, ambient: 155 },
+  ink: { depth: 195, contrast: 122, exposure: -197, gamma: 86, rim: 128, shadow: 146, detail: 92 },
+  chalk: { contrast: 138, fine: 178, detail: 132, grain: 25, sharp: 73, depth: 118 },
+  hot: { keyColor: '#ffc770', fillColor: '#bd4218', rim: 172, key: 152, az: 78, elev: 31, exposure: 37 },
+  ice: {
+    keyColor: '#68ddff',
+    fillColor: '#a477ff',
+    rim: 210,
+    key: 170,
+    az: -85,
+    elev: 31,
+    contrast: 110,
+  },
+};
+const lookKeys = [...groups.grade, ...groups.light].map((x) => x[0]).concat('keyColor', 'fillColor');
+function changeLook(name) {
+  previous = { ...recipe };
+  const base = { ...(recipe.plume ? riseRecipe : burst), ...preset[recipe.type], ...looks[name] };
+  for (const k of lookKeys) recipe[k] = base[k];
+  recipe.look = name;
+  for (const k of lookKeys) {
+    if (k.endsWith('Color')) $(k).value = recipe[k];
+    else updateNumber(k);
+  }
+  changed();
+}
+$('look').onchange = (e) => changeLook(e.target.value);
+function setType(id) {
+  previous = { ...recipe };
+  const plume = ['rise', 'ribbon', 'diagonal'].includes(id),
+    base = plume ? riseRecipe : burst;
+  const r = { ...base, ...extraConfig, ...preset[id], type: id };
+  for (const k of [
+    'seq',
+    'grid',
+    'fps',
+    'tile',
+    'format',
+    'frames',
+    'ch',
+    'initial',
+    'from',
+    'to',
+    'tail',
+  ])
+    r[k] = recipe[k];
+  if (plume && !recipe.plume) {
+    r.initial = 0;
+    r.from = 1;
+    r.to = r.seq;
+  }
+  placing = false;
+  apply(r);
+  tab(plume ? 'emitter' : 'cut');
+  view('smoke');
+  if (!ui.play) seek(Math.round((r.frames - 1) * (plume ? 0.45 : 0.19)));
+  toast('煙のタイプを変更しました。Ctrl＋Z で戻せます');
+}
+$('presets').onchange = (e) => setType(e.target.value);
+$('plume').oninput = (e) => setType(+e.target.value ? 'rise' : 'standard');
+
+$('oneBtn').onclick = () => mode(false);
+$('manyBtn').onclick = () => mode(true);
+$('toggle').onclick = () => play(!ui.play);
+$('repeat').onclick = () => {
+  ui.loop = !ui.loop;
+  syncTime();
+  pressed($('repeat'), ui.loop);
+};
+$('next').onclick = () => go(ui.frame + 1);
+$('back').onclick = () => go(ui.frame - 1);
+$('seek').oninput = (e) => go(Number(e.target.value) - 1);
+bindNumber($('fps'), () => recipe.fps, setFps, 1, 60);
+$('tile').onchange = () => size(Number($('tile').value));
+art.onclick = (e) => {
+  if (!ui.sheet) return;
+  const b = art.getBoundingClientRect();
+  const f =
+    columns(recipe) * Math.floor((rows(recipe) * (e.clientY - b.top)) / b.height) +
+    Math.floor((columns(recipe) * (e.clientX - b.left)) / b.width);
+  if (f >= recipe.frames) return;
+  go(f);
+  mode(false);
+};
+for (const button of document.querySelectorAll('[data-bg]')) {
+  button.onclick = () => {
+    for (const b of document.querySelectorAll('[data-bg]')) pressed(b, b === button);
+    ui.bg = Number(button.dataset.bg);
+    ui.changed = ui.draw = true;
+  };
+}
+$('helpBtn').onclick = () => $('help').showModal();
+$('closeHelp').onclick = () => $('help').close();
+$('saveBtn').onclick = () =>
+  save(new Blob([JSON.stringify(recipe, null, 2)], { type: 'application/json' }), 'SmokeStudio.json');
+$('readBtn').onclick = () => $('file').click();
+$('file').onchange = async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    if (file.size > 8192) throw Error();
+    const r = validate(JSON.parse(await file.text()));
+    previous = { ...recipe };
+    await apply(r);
+    if (!ui.busy) toast('設定を読み込みました');
+  } catch (_) {
+    toast('Smoke 64 GPU で保存した設定ファイルを選んでください');
+  }
+  e.target.value = '';
+};
+$('resetBtn').onclick = () => {
+  previous = { ...recipe };
+  placing = false;
+  apply(defaults);
+  tab('cut');
+  view('smoke');
+  go(8);
+  toast('初期設定に戻しました。Ctrl＋Z で取り消せます');
+};
+$('download').onclick = async () => {
+  if (ui.busy || dirty() || exportJob) return;
+  const playing = ui.play;
+  play(false);
+  const ctrl = (exportJob = new AbortController()),
+    p = document.querySelector('progress');
+  const r = { ...recipe };
+  p.value = 0;
+  $('job').querySelector('h2').textContent = formats[r.format].label + 'を書き出し中';
+  $('job').showModal();
+  try {
+    if (pending) await pending;
+    await sleep(25);
+    const result = await exportSheet(r, ctrl.signal, (v) => (p.value = v));
+    save(
+      result,
+      'Smoke_' +
+        r.format +
+        '_' +
+        r.frames +
+        'f_' +
+        columns(r) +
+        'x' +
+        rows(r) +
+        '_' +
+        r.tile +
+        '.' +
+        formats[r.format].ext,
+    );
+    toast(formats[r.format].label + 'のダウンロードを開始しました');
+  } catch (e) {
+    toast(
+      ctrl.signal.aborted
+        ? '書き出しをキャンセルしました'
+        : '書き出せませんでした。サイズを小さくして再度お試しください。',
+    );
+    if (!ctrl.signal.aborted) console.error(e);
+  } finally {
+    $('job').close();
+    exportJob = null;
+    play(playing);
+  }
+};
+$('abort').onclick = () => exportJob.abort();
+$('job').oncancel = (e) => {
+  e.preventDefault();
+  exportJob.abort();
+};
+document.addEventListener('keydown', (e) => {
+  if ($('help').open || exportJob || e.target.matches('input[type=number],select') || e.isComposing)
+    return;
+  if (e.ctrlKey && e.code === 'KeyZ' && previous) {
+    const last = previous;
+    previous = { ...recipe };
+    apply(last);
+    e.preventDefault();
+    return;
+  }
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
+  if (e.code === 'Space') {
+    e.preventDefault();
+    if (!e.repeat) play(!ui.play);
+    return;
+  }
+  if (e.target.matches('input[type=range]') && e.target !== $('seek')) return;
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    e.preventDefault();
+    go(ui.frame + (e.key === 'ArrowLeft' ? -1 : 1));
+  }
+  if (e.key === 'Home' || e.key === 'End') {
+    e.preventDefault();
+    go(e.key === 'Home' ? 0 : recipe.frames - 1);
+  }
+});
+document.addEventListener('visibilitychange', syncTime);
+
+document.addEventListener('DOMContentLoaded', async () => {
+  apply(defaults);
+  tab('cut');
+  view('smoke');
+  seek(8);
+  requestAnimationFrame(loop);
+  try {
+    await engine.init(fail);
+    ready = true;
+    await calculate();
+  } catch (e) {
+    fail(e.message);
+  }
+});
+
+let placing = false;
+const marks = ['srcMark', 'dstMark', ...markKeys];
+const nameOf = ['発生源', '膨らみ', ...markKeys.map((k, i) => '塊 ' + (i + 1))];
+function locate(el, x, y) {
+  el.style.left = x + '%';
+  el.style.top = 100 - y + '%';
+  el.dataset.x = x;
+  el.dataset.y = y;
+  el.classList.toggle('left', x > 70);
+  el.title = el.dataset.label + '　横 ' + x.toFixed(1) + '%　高さ ' + y.toFixed(1) + '%';
+}
+function seconds() {
+  $('seconds').value =
+    '元 2〜' +
+    (recipe.duration + 1) +
+    ' コマ・' +
+    (
+      Array.from({ length: recipe.frames }, (_, i) => Math.round(source(i, recipe))).filter(
+        (t) => t > 0 && t <= recipe.duration,
+      ).length / recipe.fps
+    ).toFixed(2) +
+    ' 秒';
+}
+function showGuide() {
+  const r = recipe,
+    p = points(r);
+  if (!r.plume) placing = false;
+  const show = placing && !ui.sheet;
+  document.body.classList.toggle('plume', !!r.plume);
+  document.body.classList.toggle('placing', show);
+  $('handles').hidden = !show;
+  const cl = document.querySelector('[data-page=cloud]');
+  cl.disabled = !r.plume;
+  if (!r.plume && !$('cloud').hidden) tab('emitter');
+  document.querySelector('#time h2').firstChild.textContent = r.plume ? '消え方 ' : '膨らみと消え方 ';
+  document.querySelector('.legend span').textContent = r.plume ? '放出' : '大きさ';
+  $('editBtn').disabled = !r.plume;
+  pressed($('editBtn'), show);
+  for (const b of document.querySelectorAll('.edit')) {
+    pressed(b, show);
+    b.lastChild.textContent = show ? '配置を終える' : '画面で配置';
+  }
+  seconds();
+  $('even').disabled = !markKeys.some((k) => r[k] !== null);
+  const arrives = 1 + p.L / (0.066 * (0.25 + (0.75 * r.impulse) / 100));
+  $('ballnote').textContent =
+    arrives > recipe.seq * 0.76 && r.count
+      ? '到達が遅いため、塊が見えにくくなります。「流体」で噴き出す強さを上げてください。'
+      : r.count === 0
+        ? '塊を作らず、立ちのぼる筋だけを流します。'
+        : $('even').disabled
+          ? '画面の番号を動かすと、塊ごとに広がる先を変えられます。'
+          : '個別配置した点は「塊の間隔」を変えても動きません。';
+  if (!show) return;
+  const a = r.originX + ' ' + (100 - r.originY),
+    b = r.bloomX + ' ' + (100 - r.bloomY);
+  locate($('srcMark'), r.originX, r.originY);
+  locate($('dstMark'), r.bloomX, r.bloomY);
+  $('route').setAttribute('d', 'M' + a + 'L' + b);
+  let path = '';
+  for (let j = 0; j < 8; j++) {
+    const el = $(markKeys[j]);
+    el.style.display = j < r.count ? 'inline-flex' : 'none';
+    if (j >= r.count) continue;
+    const x = p.ends[j][0] * 50 + 50,
+      y = p.ends[j][1] * 50 + 50;
+    locate(el, x, y);
+    el.classList.toggle('moved', r[markKeys[j]] !== null);
+    path += 'M' + b + 'L' + x + ' ' + (100 - y);
+  }
+  $('forks').setAttribute('d', path);
+}
+function moveMark(index, x, y) {
+  const clamp = (v) => Math.max(4, Math.min(96, Math.round(v)));
+  x = clamp(x);
+  y = clamp(y);
+  if (index < 2) {
+    const key = index ? 'bloom' : 'origin';
+    recipe[key + 'X'] = x;
+    recipe[key + 'Y'] = y;
+    updateNumber(key + 'X');
+    updateNumber(key + 'Y');
+  } else recipe[markKeys[index - 2]] = [x - recipe.bloomX, y - recipe.bloomY];
+  userChange(['plume']);
+}
+marks.forEach((id, j) => {
+  const b = document.createElement('button');
+  b.id = id;
+  b.className = 'dot' + (j < 2 ? ' anchor' : '');
+  b.dataset.label = nameOf[j];
+  b.setAttribute('aria-label', nameOf[j] + 'を動かす');
+  b.textContent = j < 2 ? '' : String(j - 1);
+  $('handles').appendChild(b);
+  b.onpointerdown = (e) => {
+    if (e.button !== 0) return;
+    b.setPointerCapture(e.pointerId);
+    tab(j === 0 ? 'emitter' : 'cloud');
+    previous = { ...recipe };
+  };
+  b.onpointermove = (e) => {
+    if (!b.hasPointerCapture(e.pointerId)) return;
+    const bounds = art.getBoundingClientRect();
+    moveMark(
+      j,
+      (100 * (e.clientX - bounds.x)) / bounds.width,
+      100 * (1 - (e.clientY - bounds.y) / bounds.height),
+    );
+  };
+  b.onkeydown = (e) => {
+    if (!e.key.startsWith('Arrow')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const n = e.shiftKey ? 5 : 1;
+    moveMark(
+      j,
+      +b.dataset.x + n * ((e.key === 'ArrowRight') - (e.key === 'ArrowLeft')),
+      +b.dataset.y + n * ((e.key === 'ArrowUp') - (e.key === 'ArrowDown')),
+    );
+  };
+});
+function place() {
+  if (!recipe.plume) return;
+  view('smoke');
+  placing = !(placing && !ui.sheet);
+  mode(false);
+  showGuide();
+}
+$('editBtn').onclick = place;
+for (const b of document.querySelectorAll('.edit')) b.onclick = place;
+$('even').onclick = () => {
+  previous = { ...recipe };
+  for (const k of markKeys) recipe[k] = null;
+  userChange(['plume']);
+};
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && placing && !exportJob && !$('help').open) {
+    placing = false;
+    showGuide();
+  }
+});
+</script>
+<script id="kernel" type="text/wgsl">// Velocity is stored in grid cells per substep. The moving coordinate system
+// follows the bulk wind. Differential wind drag remains in the projected field.
+struct Params { v:array<vec4f,36> }
+@group(0) @binding(0) var<uniform> param:Params;
+@group(0) @binding(1) var a:texture_3d<f32>;
+@group(0) @binding(2) var b:texture_3d<f32>;
+@group(0) @binding(3) var dst:texture_storage_3d<rgba16float,write>;
+@group(0) @binding(4) var smp:sampler;
+@group(0) @binding(5) var noiseTex:texture_3d<f32>;
+@group(0) @binding(6) var repeatSampler:sampler;
+@group(0) @binding(7) var<storage,read_write> dv:array<f32>;
+@group(0) @binding(8) var<storage,read> p0:array<f32>;
+@group(0) @binding(9) var<storage,read_write> p1:array<f32>;
+@group(0) @binding(10) var<storage,read_write> pixels:array<u32>;
+@group(0) @binding(11) var<storage,read_write> bounds:array<atomic<u32>>;
+
+const X=vec3i(1,0,0);
+const Y=vec3i(0,1,0);
+const Z=vec3i(0,0,1);
+const DOMAIN=2.36;
+fn h(p:vec3i,s:u32)->u32{
+ let c=vec3u(p&vec3i(15));
+ var x=(c.z*256u+c.y*16u+c.x+1u)^s;
+ x=(x^(x>>16u))*0x7feb352du;
+ x=(x^(x>>15u))*0x846ca68bu;
+ return x^(x>>16u);
+}
+fn unit(r:u32)->vec3f{
+ return (vec3f(vec3u(r,r>>10u,r>>20u)&vec3u(1023u))+.5)/1024.;
+}
+fn field(x:vec3f,seed:u32,kind:u32)->f32{
+ let lo=vec3i(floor(x));let f=fract(x);
+ if(kind==3u){
+    var best=10.;
+    for(var z=-1;z<=1;z++){for(var y=-1;y<=1;y++){for(var i=-1;i<=1;i++){
+       let d=vec3i(i,y,z);let v=vec3f(d)+.12+.76*unit(h(lo+d,seed))-f;
+       best=min(best,dot(v,v));
+    }}}
+    return (.50-sqrt(best))*4.;
+ }
+ let t=f*f*f*(f*(6.*f-15.)+10.);
+ var sum=0.;
+ for(var i=0;i<8;i++){
+    let d=vec3i(i&1,(i>>1)&1,i>>2);
+    let w=select(1.-t,t,d>vec3i(0));let r=h(lo+d,seed);
+    let g=2.*unit(r)-1.;
+    var v=dot(normalize(g),f-vec3f(d))*4.1;
+    if(kind==0u){v=1.8*g.x;}
+    sum+=v*w.x*w.y*w.z;
+ }
+ if(kind==2u){return (.635-abs(sum))*1.7;}
+ return sum;
+}
+@compute @workgroup_size(8,4,4)
+fn generate(@builtin(global_invocation_id) id:vec3u){
+ let x=(vec3f(id)+.5)/6.;
+ let seed=u32(param.v[2].w)*0x9e3779b9u;var ns=vec4f(0.);
+ for(var j=0u;j<4u;j++){
+    ns[j]=field(x,seed+j*0x7a618badu,u32(param.v[2].z));
+ }
+ textureStore(dst,id,ns);
+}
+fn noise(p:vec3f)->vec4f{return textureSampleLevel(noiseTex,repeatSampler,p/16.,0.);}
+fn fbm(x:vec3f)->vec4f{
+ var v=vec4f(0.);var p=x;var w=1.;
+ for(var k=0;k<i32(param.v[3].z);k++){
+    v+=w*noise(p);p=p.yzx*2.037+vec3f(4.2,2.9,7.1);w*=.56;
+ }
+ return v;
+}
+fn n()->f32{return param.v[0].x;}
+fn point(p:vec3u)->vec3f{return (vec3f(p)+.5)/n();}
+fn world(p:vec3u)->vec3f{return DOMAIN*(point(p)-.5);}
+fn cell(p:vec3i)->vec4f{return textureLoad(a,clamp(p,vec3i(0),vec3i(i32(n())-1)),0);}
+fn tr(p:vec3f)->vec4f{return textureSampleLevel(a,smp,p,0.);}
+fn curlMag(p:vec3i)->f32{return textureLoad(b,clamp(p,vec3i(0),vec3i(i32(n())-1)),0).w;}
+@compute @workgroup_size(8,4,4)
+fn init(@builtin(global_invocation_id) id:vec3u){
+ let x=world(id);
+ if(param.v[0].w>.5){textureStore(dst,id,initialEddy(x));return;}
+ if(dot(x,x)>1.0){textureStore(dst,id,vec4f(0.));return;}
+ let freq=8./param.v[2].x;
+ let ns=fbm(freq*x);
+ let warped=x+.028*ns.xyz*param.v[2].y;
+ var sd=.244-length(warped);var u=vec3f(0.);
+ for(var j=0;j<10;j++){
+    let c=param.v[12+j*2];let flow=param.v[13+j*2];let d=flow.xyz;
+    let v=x-c.xyz;let along=dot(v,d);let rad=v-along*d;
+    let k=.5/(c.w*c.w);
+    u+=flow.w*exp(-k*dot(v,v))*((1.-dot(rad,rad)*k)*d+along*k*rad);
+    sd=max(sd,1.44*c.w-length(warped-c.xyz));
+ }
+ let m=smoothstep(-.018,.028,sd)*clamp(.83+.50*ns.w*param.v[2].y,.035,1.7)*param.v[1].x;
+ let turb=fbm(x*freq+6.).xyz*.19*param.v[1].z*(1.-smoothstep(.34,.70,length(x)));
+ textureStore(dst,id,vec4f((param.v[1].w*u+turb)*(.0176*n()/DOMAIN),m));
+}
+@compute @workgroup_size(8,4,4)
+fn advect(@builtin(global_invocation_id) id:vec3u){
+ let uv=point(id);let v=(textureLoad(a,id,0).xyz+carry(uv))/n();
+ textureStore(dst,id,tr(uv-(tr(uv-.5*v).xyz+carry(uv-.5*v))/n()));
+}
+@compute @workgroup_size(8,4,4)
+fn correct(@builtin(global_invocation_id) id:vec3u){
+ let uv=point(id);let cur=textureLoad(a,id,0);let v=(cur.xyz+carry(uv))/n();
+ let rev=textureSampleLevel(b,smp,uv+(tr(uv+.5*v).xyz+carry(uv+.5*v))/n(),0.);
+ let w=textureLoad(b,id,0)+.49*(cur-rev);
+ let l=vec3i(floor(vec3f(id)-(tr(uv-.5*v).xyz+carry(uv-.5*v))));
+ var lo=vec4f(1e3);var hi=-lo;
+ for(var k=0;k<8;k++){
+    let f=cell(l+vec3i(k&1,(k>>1)&1,k>>2));lo=min(lo,f);hi=max(hi,f);
+ }
+ textureStore(dst,id,clamp(w,lo,hi));
+}
+@compute @workgroup_size(8,4,4)
+fn vort(@builtin(global_invocation_id) id:vec3u){
+ let p=vec3i(id);
+ let dx=cell(p+X)-cell(p-X);let dy=cell(p+Y)-cell(p-Y);let dz=cell(p+Z)-cell(p-Z);
+ let w=.5*vec3f(dy.z-dz.y,dz.x-dx.z,dx.y-dy.x);
+ textureStore(dst,id,vec4f(w,length(w)));
+}
+@compute @workgroup_size(8,4,4)
+fn forces(@builtin(global_invocation_id) id:vec3u){
+ let p=vec3i(id);let f=textureLoad(a,id,0);let w=textureLoad(b,id,0);
+ let grad=vec3f(curlMag(p+X)-curlMag(p-X),curlMag(p+Y)-curlMag(p-Y),curlMag(p+Z)-curlMag(p-Z));
+ var vel=.9965*f.xyz+.016*param.v[1].y*cross(grad,w.xyz)/((length(grad)+.004)*(1.+3.*w.w));
+ let x=world(id);let t=param.v[0].y/param.v[10].w;
+ let wind=vec3f(param.v[3].xy,0.);
+ let activeMass=min(1.6,f.w);
+ vel+=n()/DOMAIN*(.000055*param.v[0].z*activeMass*vec3f(0.,1.,0.)+.00007*wind*(.2+activeMass)*(.28+1.8*x.z));
+ if(f.w>.0001){
+    let forceNoise=noise(x*(6./param.v[2].x)+vec3f(-1.,2.,3.)*t*param.v[3].w);
+    vel+=forceNoise.xyz*(.000036*n()/DOMAIN)*param.v[1].z*min(1.,6.*activeMass);
+ }
+ // Damping layer reduces boundary artifacts under extreme forces.
+ vel*=1.-.24*smoothstep(vec3f(.87),vec3f(1.16),abs(x));
+ if(param.v[0].w>.5){textureStore(dst,id,emit(x,vel,f.w));return;}
+ textureStore(dst,id,vec4f(vel,f.w));
+}
+fn index(p:vec3u)->u32{return (p.z*u32(n())+p.y)*u32(n())+p.x;}
+@compute @workgroup_size(8,4,4)
+fn divergence(@builtin(global_invocation_id) id:vec3u){
+ let p=vec3i(id);
+ dv[index(id)]=.5*(cell(p+X).x-cell(p-X).x+cell(p+Y).y-cell(p-Y).y+cell(p+Z).z-cell(p-Z).z);
+}
+@compute @workgroup_size(8,4,4)
+fn solve(@builtin(global_invocation_id) id:vec3u){
+ let i=index(id);let y=u32(n());let z=y*y;
+ if(any(id==vec3u(0))||any(id==vec3u(y-1u))){p1[i]=0.;return;}
+ p1[i]=(p0[i-1]+p0[i+1]+p0[i-y]+p0[i+y]+p0[i-z]+p0[i+z]-dv[i])/6.;
+}
+@compute @workgroup_size(8,4,4)
+fn project(@builtin(global_invocation_id) id:vec3u){
+ let i=index(id);let y=u32(n());let z=y*y;let f=textureLoad(a,id,0);
+ var vel=f.xyz;
+ if(all(id>vec3u(0))&&all(id<vec3u(y-1u))){
+    vel-=.5*vec3f(p0[i+1]-p0[i-1],p0[i+y]-p0[i-y],p0[i+z]-p0[i-z]);
+ }
+ textureStore(dst,id,vec4f(vel,f.w));
+}
+// Cache sqrt(density) to retain thin wisps in an 8-bit volume.
+@compute @workgroup_size(8,4,4)
+fn pack(@builtin(global_invocation_id) id:vec3u){
+ var m=vec4f(0.);let p=id*vec3u(4,1,1);
+ for(var j=0u;j<4u;j++){m[j]=textureLoad(a,p+vec3u(j,0,0),0).w;}
+ let v=pack4x8unorm(sqrt(max(vec4f(0.),m)*.25));
+ pixels[(p.z*u32(n())+p.y)*64u+id.x]=v;
+ if(any(m>vec4f(.001))){
+    let offset=4u*(u32(param.v[0].y)*128u+(p.z*13u+p.y)%128u);
+    atomicMax(&bounds[offset],u32(n())-p.x);
+    atomicMax(&bounds[offset+1],p.x+4u);
+    atomicMax(&bounds[offset+2],u32(n())-p.y);
+    atomicMax(&bounds[offset+3],p.y+1u);
+ }
+}
+
+// Guided transport of the inlet. Only the induced velocity is pressure-projected.
+// This permits art-directed expansion while retaining curls in the fluid.
+fn carry(uv:vec3f)->vec3f{
+ if(param.v[0].w<.5){return vec3f(0.);}
+ let x=DOMAIN*(uv-.5);
+ let axis=param.v[12].xy;let span=param.v[12].z;
+ let rel=x.xy-param.v[11].xy;
+ let s=dot(rel,axis);
+ let across=vec2f(axis.y,-axis.x);
+ let width=max(param.v[13].x,param.v[13].y);
+ let off=dot(rel,across);
+ let q=clamp(s/max(.05,span),0.,1.);
+ let neck=(1.-smoothstep(-.085,.16,s-span))*(1.-smoothstep(.14+width,.32+width,length(vec2f(off,x.z))));
+ let phase=param.v[0].y*.32*param.v[3].w-s*3.6+param.v[2].w;
+ let wave=.0085*(sin(phase)+.32*sin(s*16.-phase*.9))*param.v[1].z;
+ let drift=param.v[3].xy*.0055;
+ let swirl=vec3f((wave+off*(.022-.039*q*q)+x.z*.046*sin(phase*.65))*across,-.004*sin(phase)-off*.046*cos(phase*.65));
+ let u=vec3f(axis*param.v[12].w,0.)+swirl;
+ return (mix(vec3f(axis*.0033,0.),u,neck)+vec3f(drift,0.))*n()/DOMAIN;
+}
+fn initialEddy(x:vec3f)->vec4f{
+ let v=fbm(x*6./param.v[2].x+6.).xyz*.0044*param.v[1].z;
+ return vec4f(v*(n()/DOMAIN),0.);
+}
+fn emit(x:vec3f,vel0:vec3f,d:f32)->vec4f{
+ let frame=param.v[0].y;
+ let source=vec3f(param.v[11].xy,0.);
+ let hub=vec3f(param.v[11].zw,0.);
+ let axis=vec3f(param.v[12].xy,0.);
+ let wind=vec3f(param.v[3].xy,0.);
+ let width=param.v[13].x;let tall=param.v[13].y;
+ let sourceTime=param.v[13].w;
+ var vel=vel0;
+ var mass=d*.992;
+ let freq=1./param.v[2].x;
+ let time=frame*param.v[3].w;
+ let irr=param.v[2].y;
+ let rawV=x-source; let v=rawV-axis*clamp(dot(rawV,axis),0.,param.v[12].w*.7);
+ if(frame<=sourceTime && dot(v,v)<.4){
+    let rnd=noise(v*(18.*freq)-vec3f(0.,.26*time,0.));
+    let rad=vec3f(width,tall,sqrt(width*tall));
+    let a=abs((v+rnd.xyz*.006*irr)/max(vec3f(1.65/n()),rad));
+    var dist=length(a);
+    let shape=i32(param.v[13].z);
+    if(shape==1){dist=max(max(a.x,a.y),a.z);}
+    if(shape==2){dist=length(vec2f((length(a.xy)-.67)*2.95,a.z*.96));}
+    let f=(1.-smoothstep(.54,1.21,dist))*(.48+.24*rnd.w*irr);
+    let end=min(1.,(sourceTime-frame+1.)/min(4.,sourceTime));
+    mass=max(mass,max(.0,f)*param.v[1].x*end);
+    vel*=1.-.7*clamp(f,0.,1.);
+ }
+ // Condensation lobes follow branches out of the guide point when the
+ // front arrives. After formation their density is freely advected.
+ let age=frame-param.v[14].x;
+ if(age>0. && age<39. && abs(x.z)<.64){
+    let rnd=fbm(x*freq*9.-axis*.064*time);
+    let warp=x+.040*rnd.xyz*irr;
+    var extra=0.;var eddies=vec3f(0.);
+    for(var j=0;j<i32(param.v[14].y);j++){
+       let end=param.v[15+j];
+       let born=age-(1.-end.w)*15.;
+       let tau=max(0.,born*param.v[14].w);
+       let f=1.-exp(-tau*.152);
+       let diff=end.xyz-hub;
+       let center=hub+diff*f;
+       let r=max(.018,(.046+.145*f)*param.v[14].z*end.w);
+       let uv=x-center;
+       let shape=1.-smoothstep(.58,1.25,length(mix(x,warp,f)-center)/r);
+       let pulse=smoothstep(0.,4.,tau)*(1.-smoothstep(8.,16.,tau));
+       extra=max(extra,shape*pulse);
+       let dir=normalize(diff+.13*axis+vec3f(0,0,.001));
+       let axial=dot(uv,dir);
+       let radial=uv-axial*dir;
+       let k=1.55/(r*r);
+       let dipole=((1.-dot(radial,radial)*k)*dir+axial*k*radial)*exp(-k*dot(uv,uv));
+       eddies+=dipole*pulse;
+    }
+    let supply=min(1.,sqrt(sourceTime/18.));
+    let field=max(.02,.57+.56*rnd.w*irr)*extra*param.v[1].x*supply;
+    mass=max(mass,field);
+    vel+=.0021*n()/DOMAIN*eddies;
+ }
+ return vec4f(vel,mass);
+}
+
+fn density(pos:vec3f)->f32{
+ let m=tr(pos).x; if(param.v[10].z<.00001){return 4.*m*m;} let k=textureSampleLevel(b,smp,pos,0.).x;return 4.*mix(m*m,k*k,param.v[10].z);
+}
+@compute @workgroup_size(8,4,4)
+fn shade(@builtin(global_invocation_id) id:vec3u){
+ let mass=4.*mix(pow(textureLoad(a,id,0).x,2.),pow(textureLoad(b,id,0).x,2.),param.v[10].z);
+ if(mass<0.00005){textureStore(dst,id,vec4f(0.));return;}
+ let pos=point(id);
+ let key=param.v[5].xyz;
+ let rim=normalize(vec3f(-.85*key.x,.25,-.55));
+ var ds=1./n(); var r=.5*ds;var o=vec2f(0.);
+ for(var j=0;j<34 && r<.80;j++){
+    o+=ds*vec2f(density(pos+key*r),density(pos+rim*r));
+    ds*=1.098;r+=ds*.95;
+ }
+ o*=DOMAIN*param.v[4].y*param.v[5].w;
+ let k=(.64*exp(-1.7*o.x)+.28*exp(-.41*o.x))*param.v[6].x;
+ let env=.09*param.v[6].y+.24*param.v[6].z*exp(-o.y);
+ textureStore(dst,id,vec4f(k*mass,env*mass,0.,mass));
+}
+@group(0) @binding(12) var<storage,read_write> color:array<vec4f>;
+@compute @workgroup_size(8,8)
+fn ray(@builtin(global_invocation_id) id:vec3u){
+ let i=id.y*512u+id.x;
+ let p=(vec2f(id.xy)+.5)/256.-1.;
+ let center=param.v[4].zw;
+ let xy=(vec2f(p.x,-p.y)-center)/max(param.v[4].x,.00001);
+ let t=param.v[0].y/param.v[10].w;
+ if(any(abs(xy)>vec2f(DOMAIN*.51)) || param.v[7].x==0.){color[i]=vec4f(0.);return;}
+ let step=.54/n();
+ let K=step*DOMAIN*param.v[4].y;
+ var z=1.-step*.5;
+ var trans=1.;var illum=vec2f(0.);
+ let frequency=32.*param.v[35].w/(1.+.62*t)/sqrt(param.v[2].x);
+ for(var j=0; j<480 && z>0. && trans>.001;j++){
+    let q=vec3f(xy/DOMAIN+.5,z);
+    if(tr(q).w<.00001){z-=step*1.87;continue;}
+    let v=(q-.5)*DOMAIN*frequency+vec3f(0.,-1.3*t,1.2*t);
+    let grain=(noise(v)+.57*noise(v.zxy*2.14+2.*t)+.32*noise(v*4.39-2.*t))*param.v[6].w;
+    let f=tr(q+grain.xyz*.0033);
+    let da=1.-exp(-K*f.w*max(.05,1.+.25*grain.w));
+    illum+=trans*da*f.xy/(f.w+.000001);
+    trans*=1.-da;z-=step;
+ }
+ let cov=clamp(1.-trans,0.,1.);
+ let guard=select(1.,1.-smoothstep(.905,.963,max(abs(p.x),abs(p.y))),param.v[0].w>.5 || param.v[4].x>0.);
+ let opacity=guard*param.v[7].x*pow(cov,param.v[7].y);
+ let c=(illum.x*param.v[8].xyz+illum.y*param.v[9].xyz)/(cov+.00001);
+ color[i]=vec4f(c*opacity,opacity);
+}
+fn linearToSrgb(c:vec3f)->vec3f{
+ return select(1.055*pow(max(vec3f(0.),c),vec3f(1./2.4))-.055,c*12.92,c<=vec3f(.0031308));
+}
+fn grade(x:vec3f)->vec3f{
+ let exposed=pow(max(x,vec3f(0.)),vec3f(1.12))*param.v[8].w;
+ let pivot=.32;
+ return clamp(pivot*pow(max(vec3f(0.),exposed)/pivot,vec3f(param.v[9].w)),vec3f(0.),vec3f(1.));
+}
+fn readPixel(p:vec2i)->vec4f{
+ let k=clamp(p,vec2i(0),vec2i(511));
+ return color[k.x+k.y*512];
+}
+@compute @workgroup_size(8,8)
+fn finish(@builtin(global_invocation_id) id:vec3u){
+ let nOut=u32(param.v[10].x);let block=512/i32(nOut);
+ let sharpen=param.v[7].z;
+ var sum=vec4f(0.);
+ for(var j=0;j<block;j++){for(var k=0;k<block;k++){
+   let p=vec2i(id.xy)*block+vec2i(k,j);
+   var c=readPixel(p);
+   if(abs(sharpen)>.001){
+     let radius=select(1,2,sharpen<0.);
+     var mean=vec4f(0.);
+     for(var y=-radius;y<=radius;y++){for(var x=-radius;x<=radius;x++){
+        let w=f32((1+radius-abs(x))*(1+radius-abs(y)));
+        mean+=w*readPixel(p+vec2i(x,y));
+     }}
+     mean/=select(16.,81.,radius==2);
+     c+=sharpen*(c-mean);
+   }
+   if(c.w>0.){
+      let v=min(c.w,1.);sum+=vec4f(grade(c.rgb/c.w)*v,v);
+   }
+ }}
+ var light=grade(param.v[8].xyz*.82*param.v[6].x+param.v[9].xyz*(.09*param.v[6].y+.24*param.v[6].z));
+ if(sum.w>.000001){light=sum.xyz/sum.w;}
+ var v=pow(linearToSrgb(light),vec3f(param.v[10].y));
+ if(sum.w>0. && param.v[7].w>0.){
+   let rnd=unit(h(vec3i(id),id.y*9271u+id.x*137u+u32(param.v[2].w)));
+   v+=param.v[7].w*(rnd.x+rnd.y-1.);
+ }
+ // Graded color drives texture channels. Mask math and EXR gains are linear.
+ let coverage=clamp(sum.w/f32(block*block),0.,1.);
+ let c=clamp(v,vec3f(0.),vec3f(1.));
+ let rgb=select(pow((c+.055)/1.055,vec3f(2.4)),c/12.92,c<=vec3f(.04045));
+ let lum=dot(rgb,vec3f(.2126,.7152,.0722));
+ var masks=vec3f(0.);
+ for(var j=0;j<3;j++){
+    let par=param.v[32+j];let kind=i32(par.x);
+    var value=lum;
+    if(kind==0){value=coverage;}
+    if(kind==3){value=1.-lum;}
+    if(kind>=5){value=rgb[kind-5];}
+    var a=clamp((value-par.y)/max(.001,par.z-par.y),0.,1.);
+    if(kind==2){a=a*a*(3.-2.*a);}
+    if(par.w!=1.){a=pow(a,par.w);}
+    if(kind!=0 && kind!=4){a*=coverage;}
+    // Bare luminance fades only at sub-byte alpha, to avoid undefined tile borders.
+    if(kind==4){a*=min(1.,coverage*255.);}
+    masks[j]=a;
+ }
+ let hdr=masks*param.v[35].xyz;
+ let p=id.x+id.y*nOut;let plane=nOut*nOut;
+ pixels[p]=pack4x8unorm(vec4f(c,coverage));
+ pixels[plane+p]=pack4x8unorm(vec4f(masks,1.));
+ pixels[2u*plane+2u*p]=pack2x16float(hdr.xy);
+ pixels[2u*plane+2u*p+1u]=pack2x16float(vec2f(hdr.z,0.));
+}
+</script></body></html>
