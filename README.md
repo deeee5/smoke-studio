@@ -4,6 +4,12 @@ Smoke Studioは、煙の動きと見た目をブラウザーで調整し、ゲ�
 
 [Smoke Studioを開く](https://deeee5.github.io/smoke-studio/) · [使い方を動画で見る（字幕付き・MP4）](https://deeee5.github.io/smoke-studio/docs/tutorial.mp4)
 
+## 操作動画
+
+https://github.com/user-attachments/assets/72f965b8-d135-4376-bc08-f40e4e8a4154
+
+立ちのぼる煙の配置から64コマのPNGを書き出すまで。約29秒、日本語字幕付きです。
+
 ![中央から広がる煙をSmoke Studioでプレビュー](docs/overview.png)
 
 ## 64コマの煙を作る
