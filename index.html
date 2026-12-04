@@ -716,14 +716,16 @@ h1 {
   display: flex;
   align-items: center;
 }
-h1 em {
-  font: 600 12px/19px var(--mono);
-  color: var(--mint);
-  border: 1px solid #558276;
-  border-radius: 4px;
-  padding: 0 5px;
-  letter-spacing: 1px;
-  margin-left: 11px;
+.gpu-note {
+  margin: 0 0 0 12px;
+  padding-left: 10px;
+  border-left: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.35;
+}
+.gpu-note span {
+  display: block;
 }
 #presets {
   font: inherit;
@@ -1675,7 +1677,7 @@ body[data-view='split'] #keys {
 <header>
 <div class="identity">
 <svg width="43" height="38" viewBox="0 0 50 42" fill="none" aria-hidden="true"><g stroke="#8CE7CB" stroke-width="2.8" stroke-linecap="round"><path d="M3 31C20 40 42 32 44 19C46 5 31 1 24 8S24 22 31 18"/><path d="M4 25C17 34 37 28 38 18C39 12 34 9 30 12M6 19C10 22 16 25 21 24"/></g></svg>
-<h1>Smoke<span>Studio</span><em>GPU</em></h1></div>
+<h1>Smoke<span>Studio</span></h1><p class="gpu-note">WebGPU対応GPUが必要<span>CPU計算なし</span></p></div>
 <nav><label for="presets" class="typeTitle">煙のタイプ</label><select id="presets" aria-label="煙のタイプ"><option value="standard">中央から広がる煙</option><option value="soft">丸く膨らむ煙</option><option value="curl">激しく渦巻く煙</option><option value="rise">下から立ちのぼる煙</option><option value="ribbon">細い煙の筋</option><option value="diagonal">左下から斜めに</option><option value="drift">横に流れる煙</option><option value="mist">立ちのぼる霧</option><option value="ember">夕焼けの光</option><option value="ice">青紫の光</option></select>
 <button id="readBtn"><i data-icon="load"></i>設定を開く</button>
 <button id="saveBtn"><i data-icon="save"></i>設定を保存</button>
@@ -1830,6 +1832,7 @@ body[data-view='split'] #keys {
 <div id="toast" role="status" hidden></div>
 <dialog id="help"><h2>使い方</h2>
 <dl>
+<dt>動作環境</dt><dd>端末のGPUをWebGPU経由で使います。CPUに切り替えて煙を計算する機能はありません。<ul><li>NVIDIA GeForce：RTX 3060 Ti（Windows版Edge）で確認済み</li><li>AMD Radeon、Intel Arc・内蔵GPU、Apple GPU：WebGPU対応の構成が必要です。本ツールでの実機確認は未実施です。</li></ul>OS・ドライバー・ブラウザーによって動作が異なります。PC版EdgeまたはChromeでハードウェアアクセラレーションを有効にしてください。内蔵GPUや計算が重い環境では「軽量 96³」から試してください。</dd>
 <dt>煙のタイプとルック</dt><dd>タイプを変えると流れと見た目が切り替わります。ルックだけを変えても流体の計算結果は変わりません。中央から広がる煙の最大サイズと広がる速さは「区間 → 時間」で調整します。大きさが100%を超えると端の煙が切れる場合があります。</dd><dt>使う区間</dt><dd>開始と終了を含む区間から2〜64コマを等間隔に取り出します。端数の時刻は3Dの密度を補間します。元の長さを変えると流れを再計算します。「12コマ飛ばす」は76コマ計算して13〜76をそのまま使います。「大きく開始」は元の1コマ目から初期サイズ90%で表示します。</dd><dt>終端フェード</dt><dd>選択区間の後ろ何％を使って透明にするか指定します。0%なら追加のフェードはかかりません。元の最終コマは常に透明です。グラフと秒数は出力区間を示します。</dd><dt>消え際の粒感</dt><dd>「区間 → 時間」で調整します。消え際の煙の陰影と密度から、明るい筋や塊を残します。8ビット出力では薄い部分の濃淡を細かい点で表します。EXRには点を加えません。以前の設定ファイルは0%で開きます。</dd><dt>RGBの調整</dt><dd>黒点以下を0、白点以上を1とし、その間にコントラストを適用します。ハイライトは明るい部分を滑らかに抽出します。R・G・Bは倍率を掛ける前のマスク表示です。カーソルを重ねると数値を確認できます。「発光」はRをα、Gを陰影、Bを暖色の発光として合成した参考表示です。</dd><dt>ゲームでの使い方</dt><dd>RGBマスクとEXRはsRGBをオフにして読み込みます。初期設定のGとBにはすでにαを掛けています。合成例は 背景 × (1 − R) ＋ 煙色 × G ＋ 発光色 × B です。PNG・TIFF・TGAは各チャンネルに指定したHDR倍率をシェーダーで掛けてください。EXRには倍率が含まれます。発光の色は書き込みません。</dd><dt>発生源と放出時間</dt><dd>「連続放出」では2コマ目から指定コマ数の間、発生源に煙を足します。放出を止めても、すでに出た煙は流れ続けます。幅・縦幅は画面に対する割合です。「一度に広がる」は旧GPU版の中央発生です。</dd><dt>位置と塊</dt><dd>「配置」で緑の発生源からオレンジの膨らみへ向かう流れを指定できます。番号をドラッグすると各塊の広がる先が変わります。点はTabで選び、矢印キーでも移動できます。位置は左下を0%とします。ガイドはシートに含まれません。</dd><dt>膨らみ方</dt><dd>塊は推定到達時刻に合わせて密度と渦を加える演出です。風・浮力や点の近さで、位置がずれたり塊が重なったりします。0個にするとこの演出を止めます。画面端の煙は隣のコマにはみ出さないよう薄くします。</dd><dt>流体・ノイズ</dt><dd>密度と速度を3D格子で計算します。自動計算をオフにすると、まとめて調整してから「再計算」を押せます。計算中は中止できます。格子を変えると細部や流れも変わります。高精細は再計算時に約3 GBのGPUメモリを使うことがあります。</dd><dt>風とノイズ</dt><dd>風向きは正面から見た向きです。四角の中をドラッグするか、横風と縦風の数値を変更します。風は煙全体を運び、密度と奥行きに応じて流れを変えます。乱流の模様はバリュー、パーリン、リッジ（筋）、ウォーリー（粒）の4種類です。</dd><dt>時間・照明・画質</dt><dd>計算した立体の煙にすぐ反映されます。初期密度を上げると浮力にも影響します。見た目だけ濃くするには「画質」の「煙の濃さ」を上げます。スライダーをダブルクリックするとその値を初期化します。</dd><dt>プレビュー</dt><dd>Spaceで再生・停止、← →でコマ送り。下のグラフをドラッグしても移動できます。緑の線は放出期間（一度に広がる煙では拡大率）、オレンジの線は不透明度です。シート表示では、コマをクリックすると拡大します。</dd>
 <dt>書き出し</dt><dd>左上から右へ、行ごとに並べます。割り切れないコマ数の余白は空です。PNG・TIFF・TGAは各チャンネル8ビットで、カラーはストレートα、RGBマスクはリニア値です。TIFF・TGAは非圧縮です。EXRには倍率を含む値を非圧縮16ビット浮動小数点で保存します。再生fpsとガイドは含みません。</dd>
 <dt>設定を残す</dt><dd>設定をJSONで保存します。前のGPU版のJSONも読み込めます。GPUやドライバーによって煙の細部が異なることがあります。ブラウザーを閉じると、保存していない設定は失われます。</dd>
