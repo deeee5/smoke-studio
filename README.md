@@ -26,9 +26,9 @@ https://github.com/user-attachments/assets/72f965b8-d135-4376-bc08-f40e4e8a4154
 
 **160フレームのうち先頭64コマを使う例**　総フレームを160、開始を1、終了を64、出力を8×8にします。終了を160にすると、全区間から64コマを等間隔に取り出します。
 
-`設定 → 時間` では、スタートスケールと消えるフレームを指定できます。初期設定では72フレーム中64フレーム目で透明になります。ゲーム側で消す場合は **フェードアウト** をオフにします。終端フェードも止まり、煙の密度や動きに応じた透明度が残ります。**薄い煙から消す** を上げると、終盤は密度の低い煙から薄くなり、縦横の筋も目立ちにくくなります。下の再生ボタンとタイムラインで結果を確認します。
+`設定 → 広がり・消え方` では、初期サイズと、薄れ始め・完全に消えるフレームを指定できます。初期設定では72フレーム中64フレーム目で透明になります。ゲーム側で消す場合は **フェードアウト** をオフにします。区間末のフェードも止まり、煙の密度や動きに応じた透明度が残ります。**薄い煙から消す** を上げると、終盤は密度の低い煙から薄くなり、縦横の筋も目立ちにくくなります。下の再生ボタンとタイムラインで結果を確認します。
 
-![下のタイムラインで160フレームから先頭64コマを選び、右の時間設定でフェードを調整](docs/range.png)
+![下のタイムラインで160フレームから先頭64コマを選び、右の「広がり・消え方」でフェードを調整](docs/range.png)
 
 ### 3. プレビューと書き出し
 
@@ -36,19 +36,29 @@ https://github.com/user-attachments/assets/72f965b8-d135-4376-bc08-f40e4e8a4154
 
 ![8列×8行のシートと、右下の書き出し設定](docs/sheet.png)
 
-## RGBマスクと出力形式
+## 噴出角度と色の変化
 
-**分割** を押すと煙とR・G・Bを並べて確認できます。標準設定では **R＝不透明度、G＝陰影×不透明度、B＝ハイライト×不透明度** です。`RGB` タブで素材の用途に合わせて割り当てやコントラストを変えられます。
+**設定 → 基本** で放出方式を選びます。**バースト（1回）** は中央から一度だけ、**インフロー（連続）** は指定した時間だけ煙を出します。**噴出角度** をオンにすると、風とは独立に噴き出す向きを指定できます。上が0°、右が90°、左が−90°です。
 
-![煙とRの不透明度、Gの陰影、Bのハイライトを並べた画面](docs/channels.png)
+**設定 → 広がり・消え方** では、1.00×が標準です。初期サイズ100%は最初から最大サイズ、不透明度100%は元の煙の濃さです。フェードの開始と終了には、計算元のフレーム番号を使います。
+
+**ルック → ライティング** で光と影を調整できます。**色の変化** では、グラデーションマップで陰影を色に置き換え、Color over Lifetimeで時間に沿って色と不透明度を掛けます。各グラデーションに2〜8色を置けます。
+
+![ルックの色の変化とグラデーションマップ](docs/ramps.png)
+
+## RGBAマスクと出力形式
+
+**RGBA** タブでR・G・B・Aの入力、黒点、白点、コントラストを個別に設定し、**分割** で確認します。初期値はRとAが不透明度、Gが陰影×不透明度、Bがハイライト×不透明度です。**RGBAマスク** は4チャンネル、**RGBマスク** と **EXR** はAを除いた3チャンネルを保存します。Aの編集内容は設定に残ります。**カラー＋α** には元の煙の色と透明度を保存します。
+
+![R・G・B・Aを並べた画面](docs/channels.png)
 
 | 形式 | 内容 |
 | --- | --- |
-| PNG | 8ビットの透過カラーまたはRGBマスク |
-| TIFF・TGA | 非圧縮、8ビットの透過カラーまたはRGBマスク |
+| PNG | 8ビットの透過カラーまたはRGB・RGBAマスク |
+| TIFF・TGA | 非圧縮、8ビットの透過カラーまたはRGB・RGBAマスク |
 | OpenEXR | HDR倍率を適用した16ビット浮動小数点のRGBマスク |
 
-透過カラーはストレートαです。RGBマスクはsRGBをオフにして読み込みます。PNG・TIFF・TGAのマスクでHDRの強さを使う場合は、ゲーム側のシェーダーで倍率を掛けます。
+透過カラーはストレートαです。RGB・RGBAマスクはsRGBをオフにして読み込みます。PNG・TIFF・TGAのマスクでHDRの強さを使う場合は、ゲーム側のシェーダーで倍率を掛けます。
 
 ## 動作環境
 
@@ -67,7 +77,9 @@ https://github.com/user-attachments/assets/72f965b8-d135-4376-bc08-f40e4e8a4154
 
 1. Open [Smoke Studio in English](https://deeee5.github.io/smoke-studio/?lang=en). Use the language menu in the top right to switch at any time.
 2. Choose a smoke type and look under **Settings → Basics**. For a rising plume, use **Place** to move the emitter and puff center.
-3. Use the timeline below the viewer. To export the first 64 frames of a 160-frame simulation, set **Total** to 160, **Start** to 1, **End** to 64 and **Output frames** to 8×8. Drag the white playhead to inspect the smoke. Total accepts 16–192 frames. Under **Settings → Timing**, set the fade end frame or disable **Fade out** to let your game handle the fade. Longer simulations use more GPU memory.
+3. Use the timeline below the viewer. To export the first 64 frames of a 160-frame simulation, set **Total** to 160, **Start** to 1, **End** to 64 and **Output frames** to 8×8. Drag the white playhead to inspect the smoke. Total accepts 16–192 frames. Under **Settings → Expansion & fade**, set the fade end frame or disable **Fade out** to let your game handle the fade. Longer simulations use more GPU memory.
 4. Select **Sheet** above the viewer to preview the texture, then choose **Export**. At 64 frames of 512 × 512 px, the sheet is 4096 × 4096 px. Choose PNG, TIFF, TGA, or OpenEXR.
+
+Use **Burst (once)** or **Inflow (continuous)** in Settings. Enable **Jet angle** to steer the smoke independently of wind. Adjust **Lighting** or **Color ramps** under Look. Gradient map colors shadows and highlights. Color over Lifetime multiplies color and opacity over the selected range or full simulation. In **RGBA**, assign all four masks. RGBA mask PNG, TIFF and TGA store all four. RGB masks and EXR omit A without changing the saved settings.
 
 Smoke Studio requires a WebGPU-capable browser and GPU. The smoke is simulated on your device. CPU simulation is unavailable.

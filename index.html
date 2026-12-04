@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6GDPxAX/ALywjarHlqxHYNF7AgZy5zdjqSbiUZn4iEE='; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NHwh079cndI67ZAC8glLWGcCh5VT5cH30Hors7+Qe4k='; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smoke Studio | Smoke VFX Texture Simulator</title>
 <meta name="description" content="WebGPUで3Dの煙を作り、ゲーム用の透過テクスチャシートとRGBマスクを書き出すツールです。">
@@ -1287,7 +1287,7 @@ body:not(.plume) #editBtn {
 .swatches span {
   display: none;
 }
-body:not([data-view='smoke']) .swatches {
+body:not([data-view='smoke'], [data-view='rgba']) .swatches {
   display: none;
 }
 #views {
@@ -1779,38 +1779,7 @@ html[lang="en"] #time .adjustment label {
   container-type: inline-size;
   padding: 10px 16px 9px;
 }
-.deck .transport,
-.timelineFields,
-.timelineFields .pair,
-.timelineFields .outCount,
-.fadeControl {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 12px;
-}
-.timelineFields {
-  margin-top: 8px;
-  justify-content: space-between;
-  font-size: 13px;
-}
-.timelineFields .pair,
-.timelineFields .outCount {
-  gap: 7px;
-  margin: 0;
-}
-.timelineFields input[type=number] {
-  width: 44px;
-  padding: 4px;
-  font-size: 14px;
-  height: 28px;
-  margin: 0;
-}
-.timelineFields .outCount button {
-  min-width: 34px;
-  height: 28px;
-}
-.timelineFields .framePresets { gap: 3px; }
+.fadeControl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 #timeline {
   height: auto;
   margin: 5px 14px 0;
@@ -1863,28 +1832,170 @@ html[lang="en"] #time .adjustment label {
 .fadeControl input[type=checkbox] { width: auto; accent-color: var(--peach); }
 .adjustment:has(input:disabled), .fadeControl label:has(input:disabled) { opacity: .45; }
 #sourcePosition { min-width: calc(5ch + 12px); }
-@container (max-width: 675px) {
-  .timelineFields { gap: 5px; }
-  .timelineFields .pair label { gap: 4px; }
-  .deck .transport { gap: 5px; }
-  .timelineFields .pair, .timelineFields .outCount { gap: 5px; }
-}
-@container (max-width: 360px) {
-  .timelineFields .pair label, .timelineFields label { font-size: 12px; }
-  .timelineFields input[type=number] { width: 36px; }
-  .timelineFields .outCount button { min-width: 31px; }
-}
 @media (max-width: 880px) {
   #viewer { min-height: 580px; }
 }
 
-#time .sliders { flex: none; }
-@container (max-width: 375px) {
-  .deck .controls button { width: 28px; }
-  .deck .counter strong { font-size: 15px; }
-  .deck #sourcePosition { min-width: 0; }
-  .deck .fps { padding-inline: 1px; }
+#time .sliders { flex: none; justify-content: stretch; }
+
+/* Keep the editable frames together. Playback readouts use two short lines. */
+.deck .transport {
+  display: grid;
+  grid-template-areas: 'play position timing fields reset tiles keys';
+  grid-template-columns: auto auto auto 1fr auto auto auto;
+  gap: 6px 9px;
+  align-items: center;
 }
+.transport .controls { grid-area: play; }
+.transport .controls button { width: 30px; }
+.transport #toggle { width: 39px; }
+.position, .timing, .transport .legend {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+.position { grid-area: position; min-width: 8.8ch; font: 12px var(--mono); }
+.counter strong { font-size: 15px; }
+.position #sourcePosition { justify-content: center; font-size: 12px; }
+.timing { grid-area: timing; }
+.timing .fps { font-size: 12px; padding: 1px 4px; margin: 0; }
+.timing #length { display: block; font-size: 11px; }
+.transport .legend { grid-area: keys; justify-items: start; font-size: 11px; }
+.transport #resetRange { grid-area: reset; }
+.transport .timelineFields {
+  grid-area: fields;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 5px;
+  justify-content: space-evenly;
+}
+.timelineFields label {
+  display: flex;
+  white-space: nowrap;
+  gap: 4px;
+  font-size: 12px;
+}
+.timelineFields input[type=number] {
+  width: 41px;
+  padding: 4px 1px;
+  font-size: 14px;
+  height: 28px;
+  margin: 0;
+}
+.transport .outCount {
+  display: flex;
+  grid-area: tiles;
+  gap: 3px;
+  margin: 0;
+}
+.transport .outCount button { min-width: 31px; padding: 0 3px; height: 28px; font-size: 12px; }
+#hdrNote { position: absolute; bottom: 6px; left: 10px; padding: 4px 8px; background: #131a20da; border-radius: 5px; font-size: 12px; color: var(--peach); pointer-events: none; }
+@container (max-width: 980px) {
+  .deck .transport { column-gap: 6px; }
+  .timelineFields label { flex-direction: column; gap: 2px; }
+  .timelineFields input[type=number] { height: 24px; }
+}
+@container (max-width: 825px) {
+  .deck .transport { grid-template-columns: auto auto auto 1fr auto auto; grid-template-areas: 'play position timing fields reset tiles'; }
+  .transport .legend { display: none; }
+}
+@container (min-width: 700px) and (max-width: 745px) {
+  .deck .transport { column-gap: 4px; }
+  .transport .controls button { width: 25px; }
+  .transport #toggle { width: 32px; }
+  .transport .outCount button { min-width: 29px; }
+}
+@container (max-width: 699px) {
+  .deck .transport {
+    grid-template-areas: 'play play fields fields fields' 'position timing keys reset tiles';
+    grid-template-columns: auto auto 1fr auto auto;
+    column-gap: 7px;
+  }
+  .transport .legend { display: grid; margin-left: 5px; }
+}
+@container (max-width: 460px) {
+  .transport .legend { display: none; }
+  .transport .controls button { width: 26px; }
+  .transport #toggle { width: 33px; }
+  .timelineFields label { font-size: 11px; }
+  .timelineFields input[type=number] { width: 35px; }
+}
+@container (max-width: 385px) {
+  .deck .transport {
+    grid-template-areas: 'play position timing' 'fields fields fields' 'tiles tiles reset';
+    grid-template-columns: 1fr auto auto;
+  }
+  .transport .timelineFields { justify-content: space-between; }
+}
+#emitter #plume { width: min(205px, 69%); }
+.jetToggle { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+.jetToggle input { margin: 0; accent-color: var(--mint); }
+.adjustment:has(#jetAngle) { opacity: 1; }
+.adjustment:has(#jetAngle:disabled) :is(.number, #jetAngle) { opacity: .45; }
+#jetHint { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+#jetHint[hidden] { display: none; }
+#jetArrow { color: var(--mint); font-size: 19px; line-height: 1; }
+
+[data-key='A'] { --spot: #e8e8f5; }
+#maskStatus { color: var(--accent); margin: 0; }
+#views { max-width: 100%; flex-wrap: wrap; }
+@media (max-width: 550px) { #views button { min-width: 22px; padding-inline: 4px; font-size: 12px; } }
+
+#panes #ramps:not([hidden]) { justify-content: flex-start; gap: 15px; }
+.ramp { --accent: var(--mint); }
+.ramp + .ramp { border-top: 1px solid var(--line); padding-top: 15px; --accent: #c9baff; }
+.ramp h2 { margin: 0; font-size: 15px; }
+.ramp label, .rampActions, .stopFields, .rampScale, .rampMix {
+  display: flex; align-items: center; gap: 6px;
+}
+.ramp h2 label { cursor: pointer; }
+.ramp input { accent-color: var(--accent); margin: 0; }
+.ramp p { margin: 5px 0 10px; }
+.ramp fieldset { margin: 0; padding: 0; border: none; min-width: 0; font-size: 13px; }
+.ramp fieldset:disabled { opacity: .53; }
+.rampScale { margin: 10px 9px 4px; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.gradientTrack { position: relative; margin: 0 10px; height: 53px; }
+.gradientTrack canvas {
+  display: block; width: 100%; height: 26px; border-radius: 4px; cursor: crosshair;
+  background: repeating-conic-gradient(#38434b 0 25%, #67737a 0 50%) 0 0 / 14px 14px;
+}
+#lifeCursor { position: absolute; top: 0; height: 26px; width: 2px; background: #fff; box-shadow: 0 0 2px 1px #1119; pointer-events: none; }
+.stops button {
+  position: absolute; top: 23px; transform: translateX(-50%);
+  height: 21px; width: 16px; padding: 0; border: 2px solid #89949a;
+  box-shadow: 0 1px 3px #0008; border-radius: 5px; cursor: ew-resize; touch-action: none;
+}
+.stops button[aria-pressed=true] { border-color: #fff; outline: 2px solid var(--accent); z-index: 1; }
+.stops button:focus-visible { z-index: 2; outline-offset: 3px; }
+.stopFields { gap: 8px 12px; flex-wrap: wrap; }
+.stopFields input[type=number] { width: 41px; height: 29px; text-align: center; background: #11191e; border: 1px solid var(--line); border-radius: 5px; color: white; }
+.stopFields input[type=color] { width: 42px; height: 30px; padding: 1px; }
+.lifeSpan { justify-content: space-between; }
+.lifeSpan select { height: 30px; font-size: 13px; }
+.rampMix input { min-width: 0; flex: 1; }
+.rampMix output { width: 4ch; text-align: right; }
+.rampActions { margin-top: 10px; }
+.rampActions button { background: #2b383e; height: 29px; font-size: 12px; }
+.rampActions .resetStops { margin-left: auto; }
+#tabs:has([data-page=ramps]:not([hidden])) { padding-inline: 5px; }
+#tabs [data-page=light], #tabs [data-page=ramps] { padding-inline: 3px; }
+@media(max-width: 480px) { #tabs i { display: none; } }
+
+#panes #pack:not([hidden]) { justify-content: flex-start; gap: 15px; }
+#pack #chFields { flex: none; }
+
+.timeGroup { display: grid; gap: 9px; }
+.timeGroup + .timeGroup { border-top: 1px solid var(--line); padding-top: 14px; }
+.timeGroup h2 { font-size: 15px; margin: 0; }
+.timeGroup h2 label { display: inline-flex; align-items: center; gap: 6px; color: var(--peach); cursor: pointer; }
+#fadeOut { accent-color: var(--peach); margin: 0; }
+.fadeControl > span { width:100%; font-size: 12px; color: var(--muted); }
+.fadeControl input[type=number] { color: var(--peach); }
+#time #cutFields, #time #smokeAmount, #time .sliders { display: grid; gap: 6px; }
+#time p { font-size: 12px; line-height: 1.55; }
+#tabs [data-page=time] { white-space: normal; }
+#time .adjustment label { white-space: normal; }
 </style>
 </head>
 <body>
@@ -1923,16 +2034,16 @@ html[lang="en"] #time .adjustment label {
 <div class="mode" role="group" aria-label="表示">
 <button id="oneBtn" aria-pressed="true"><i data-icon="film"></i>アニメーション</button>
 <button id="manyBtn" aria-pressed="false"><i data-icon="gridIcon"></i>シート</button></div>
-<button type="button" id="editBtn" aria-pressed="false" title="発生源と塊の位置を動かす"><i data-icon="moveIcon"></i>配置</button><div id="views" role="group" aria-label="チャンネル表示"><button data-view="smoke" title="通常の煙">煙</button><button data-view="rgb" title="倍率を掛ける前のRGBマスク">RGB</button><button data-view="R" data-key="R" title="Rマスク">R</button><button data-view="G" data-key="G" title="Gマスク">G</button><button data-view="B" data-key="B" title="Bマスク">B</button><button data-view="glow" title="Rをα、Gを陰影、Bを発光に使用">発光</button><button data-view="split" title="煙とR・G・Bを一度に表示">分割</button></div><div class="swatches" role="group" aria-label="プレビュー背景">
+<button type="button" id="editBtn" aria-pressed="false" title="発生源と塊の位置を動かす"><i data-icon="moveIcon"></i>配置</button><div id="views" role="group" aria-label="チャンネル表示"><button data-view="smoke" title="通常の煙">煙</button><button data-view="rgb" title="倍率を掛ける前のRGBマスク">RGB</button><button data-view="rgba" title="RGBマスクをAで合成">RGBA</button><button data-view="R" data-key="R" title="Rマスク">R</button><button data-view="G" data-key="G" title="Gマスク">G</button><button data-view="B" data-key="B" title="Bマスク">B</button><button data-view="A" data-key="A" title="Aマスク">A</button><button data-view="glow" title="Rをα、Gを陰影、Bを発光に使用">発光</button><button data-view="split" title="R・G・B・Aを一度に表示">分割</button></div><div class="swatches" role="group" aria-label="プレビュー背景">
 <span>背景</span><button data-bg="0" aria-label="暗色" title="暗色" aria-pressed="true"></button>
 <button data-bg="1" aria-label="明色" title="明色" aria-pressed="false"></button>
 <button data-bg="2" aria-label="市松模様" title="市松模様" aria-pressed="false"></button>
 </div></div>
 <div id="stage"><div id="screen">
 <canvas width="512" height="512" id="art" aria-label="煙のプレビュー"></canvas>
-<div id="keys" aria-hidden="true"><span>煙</span><span data-key="R">R</span><span data-key="G">G</span><span data-key="B">B</span></div><div id="handles" hidden><svg viewBox="0 0 100 100"><path id="route"/><path id="forks"/></svg></div><div id="selection" hidden></div>
+<div id="keys" aria-hidden="true"><span data-key="R">R</span><span data-key="G">G</span><span data-key="B">B</span><span data-key="A">A</span></div><div id="handles" hidden><svg viewBox="0 0 100 100"><path id="route"/><path id="forks"/></svg></div><div id="selection" hidden></div>
 <b></b><b></b><b></b><b></b>
-</div><output id="pix" hidden></output><div id="busy" role="status">煙を読み込み中…</div></div>
+</div><span id="hdrNote" hidden>HDR表示を調整</span><output id="pix" hidden></output><div id="busy" role="status">煙を読み込み中…</div></div>
 <div class="deck">
 <div class="transport">
 <div class="controls">
@@ -1941,26 +2052,22 @@ html[lang="en"] #time .adjustment label {
 <button id="next" aria-label="次のコマ" title="次のコマ（→）"><i data-icon="step"></i></button>
 <button id="repeat" title="ループ" aria-label="ループ" aria-pressed="true"><i data-icon="loop"></i></button>
 </div>
-<div class="counter"><strong id="num">21</strong> / <span id="total">64</span></div><span id="sourcePosition" title="現在の再生フレーム" aria-label="現在の再生フレーム"></span>
-<label class="fps"><input id="fps" aria-label="再生速度 fps" type="number" min="1" max="60" value="25"> fps</label>
-<span id="length">2.56 秒</span>
-<span id="hdrNote" hidden>HDR表示を調整</span><div class="legend"><span>大きさ</span><span>不透明度</span></div>
-</div>
-<div class="timelineFields"><div class="pair" role="group" aria-label="再生フレーム">
+<div class="position"><div class="counter"><strong id="num">21</strong> / <span id="total">64</span></div><span id="sourcePosition" title="現在の再生フレーム" aria-label="現在の再生フレーム"></span></div>
+<div class="timing"><label class="fps"><input id="fps" aria-label="再生速度 fps" type="number" min="1" max="60" value="25"> fps</label>
+<span id="length">2.56 秒</span></div>
+<div class="timelineFields pair" role="group" aria-label="再生フレーム">
 <label for="seqNum">総フレーム <input id="seqNum" type="number" min="16" max="192" title="計算する長さ（16〜192フレーム）"></label>
      <label for="fromNum">開始 <input id="fromNum" type="number" min="1"></label>
      <label for="toNum">終了 <input id="toNum" type="number" min="2"></label>
-<button id="resetRange" type="button" aria-label="再生フレームをリセット">リセット</button></div>
- <div class="row outCount">
-   <label for="countNum">出力フレーム</label>
-   <div class="framePresets">
+<label for="countNum">出力フレーム<input type="number" id="countNum" min="2" max="64"></label></div>
+<button id="resetRange" type="button" aria-label="再生フレームをリセット">リセット</button>
+<div class="framePresets outCount">
      <button type="button" data-frame-count="4">2×2</button>
      <button type="button" data-frame-count="9">3×3</button>
      <button type="button" data-frame-count="16">4×4</button>
      <button type="button" data-frame-count="64">8×8</button>
    </div>
-   <input type="number" id="countNum" min="2" max="64">
- </div>
+<div class="legend"><span>大きさ</span><span>不透明度</span></div>
 </div>
 <div id="timeline">
      <div id="trim">
@@ -1977,12 +2084,13 @@ html[lang="en"] #time .adjustment label {
 </div>
 </div>
 </section>
-<aside><div id="families" role="group" aria-label="編集"><button data-family="cut"><i data-icon="clipIcon"></i>設定</button><button data-family="style"><i data-icon="sun"></i>ルック</button><button data-family="pack"><i data-icon="maskIcon"></i>RGB</button></div>
+<aside><div id="families" role="group" aria-label="編集"><button data-family="cut"><i data-icon="clipIcon"></i>設定</button><button data-family="style"><i data-icon="sun"></i>ルック</button><button data-family="pack"><i data-icon="maskIcon"></i>RGBA</button></div>
  <div id="tabs" role="group" aria-label="調整項目">
-  <button data-page="cut"><i data-icon="clipIcon"></i>基本</button><button data-page="pack" hidden>RGB</button>
+  <button data-page="cut"><i data-icon="clipIcon"></i>基本</button><button data-page="pack" hidden>RGBA</button>
 
-  <button data-page="time"><i data-icon="timeicon"></i>時間</button>
-  <button data-page="light"><i data-icon="sun"></i>照明</button>
+  <button data-page="time"><i data-icon="timeicon"></i>広がり・消え方</button>
+  <button data-page="light"><i data-icon="sun"></i>ライティング</button>
+  <button data-page="ramps"><i data-icon="maskIcon"></i>色の変化</button>
   <button data-page="grade"><i data-icon="dissolve"></i>画質</button>
  </div>
  <div id="panes"><section id="cut" class="pane mint">
@@ -1994,13 +2102,13 @@ html[lang="en"] #time .adjustment label {
    </div>
  </div>
 <div id="emitter" class="smoke-section mint">
-    <h2>発生源 <select id="plume" aria-label="放出方式"><option value="1">連続放出</option><option value="0">一度に広がる</option></select></h2>
+    <h2>発生源 <select id="plume" aria-label="放出方式"><option value="1">インフロー（連続）</option><option value="0">バースト（1回）</option></select></h2>
     <div class="row plumeOnly"><label for="form">形</label>
     <select id="form"><option value="0">円・楕円</option><option value="1">四角形</option><option value="2">リング</option></select></div>
     <div class="sliders plumeOnly"></div>
     <div class="row plumeOnly"><button class="edit" type="button" data-edit="source"><i data-icon="moveIcon"></i>画面で配置</button>
     <output id="seconds"></output></div>
-    <p class="burstOnly">「連続放出」で位置・形・放出時間を調整できます。</p>
+    <p class="burstOnly">中央で1回だけ煙を出します。インフローでは指定した時間、煙を出し続けます。</p>
 </div>
 <div id="cloud" class="smoke-section purple plumeOnly">
     <h2>膨らみ始める位置 <small>左下が 0%</small></h2>
@@ -2036,20 +2144,82 @@ html[lang="en"] #time .adjustment label {
 <section id="pack" class="pane purple" hidden>
  <h2>チャンネルの割り当て <button id="restoreCh">標準に戻す</button></h2>
  <div class="channelcards"></div>
+ <p id="maskStatus" role="status"></p>
  <label class="row"><span id="mapTitle">B に入れる値</span><select id="signal"></select></label>
  <div id="chFields"></div>
  <p>PNG・TIFF・TGAは0〜1のマスクです。EXRには各倍率を掛けた値が入ります。</p>
 </section>
 
-  <div id="time" class="pane mint" hidden><h2>膨らみと消え方 <small>即時反映</small></h2>
-   <div class="fadeControl pair"><label><input id="fadeOut" type="checkbox" checked>フェードアウト</label><label for="fadeEnd">消えるフレーム <input id="fadeEnd" type="number" min="2"></label></div>
-   <p>オフにすると終端フェードも止まり、煙の濃さは流体の変化に従います。</p><div id="cutFields"></div><div class="sliders"></div><div id="tailFields"></div><p>「薄い煙から消す」は密度の低い部分を先に薄くします。</p></div>
+  <div id="time" class="pane mint" hidden>
+    <section class="timeGroup burstOnly">
+      <h2>広がり <small>1.00× が標準</small></h2>
+      <div id="cutFields"></div>
+      <p>初期サイズは最大サイズに対する割合です。100%なら最初から最大です。</p>
+    </section>
+    <section class="timeGroup">
+      <h2>煙の濃淡</h2>
+      <div id="smokeAmount"></div>
+      <p>不透明度100%で元の濃さを保ちます。輪郭の薄れは1.00×が標準、0でオフです。</p>
+    </section>
+    <section class="timeGroup">
+      <h2><label><input id="fadeOut" type="checkbox" checked> フェードアウト</label></h2>
+      <p>オフにすると区間末のフェードも止まり、煙の濃さは流体の変化に従います。</p>
+      <div class="fadeControl pair">
+        <span>元のフレーム番号</span>
+        <label>薄れ始め <input id="fadeStart" type="number" min="1"></label>
+        <label>完全に消える <input id="fadeEnd" type="number" min="2"></label>
+      </div>
+      <div class="sliders"></div>
+      <p>薄れる速さは1.00×が標準です。「薄い煙から消す」は0%で均一、100%で薄い部分を最も強く消します。</p>
+      <div id="tailFields"></div>
+      <p id="tailInfo"></p>
+    </section>
+  </div>
   <div id="light" class="pane gold" hidden>
     <h2>光と影 <small>即時反映</small></h2>
     <div class="row colors"><label>主光 <input id="keyColor" type="color"></label>
      <label>環境光・逆光 <input id="fillColor" type="color"></label></div>
     <div class="sliders"></div>
     <p>水平角0°が正面、＋90°が右、−90°が左です。</p>
+  </div>
+  <div id="ramps" class="pane gold" hidden>
+    <section class="ramp" id="life">
+      <h2><label><input type="checkbox" id="lifeOn"> Color over Lifetime</label></h2>
+      <p>時間に沿って色と不透明度を掛けます。</p>
+      <fieldset>
+        <label class="lifeSpan">時間の基準 <select id="lifeFull"><option value="0">選択範囲</option><option value="1">全フレーム</option></select></label>
+        <div class="rampScale"><span>開始</span><span>終了</span></div>
+        <div class="gradientTrack">
+          <canvas width="301" height="1" aria-hidden="true"></canvas>
+          <div id="lifeCursor" aria-hidden="true"></div>
+          <div class="stops"></div>
+        </div>
+        <div class="stopFields">
+          <label>色 <input type="color" id="lifeColor"></label>
+          <label>位置 <input type="number" id="lifeAt" min="0" max="100">%</label>
+          <label>不透明度 <input type="number" id="lifeOpacity" min="0" max="100">%</label>
+        </div>
+        <div class="rampActions"><button type="button" class="addStop">＋ 追加</button><button type="button" class="removeStop">削除</button><button type="button" class="resetStops">リセット</button></div>
+      </fieldset>
+    </section>
+    <section class="ramp" id="palette">
+      <h2><label><input type="checkbox" id="paletteOn"> グラデーションマップ</label></h2>
+      <p>暗部から明部に色を割り当てます。</p>
+      <fieldset>
+        <div class="rampMix"><label for="paletteMix">適用量</label><input id="paletteMix" type="range" min="0" max="100"><output id="mixValue"></output></div>
+        <div class="rampScale"><span>暗部</span><span>明部</span></div>
+        <div class="gradientTrack">
+          <canvas width="301" height="1" aria-hidden="true"></canvas>
+          <div class="stops"></div>
+        </div>
+        <div class="stopFields">
+          <label>色 <input type="color" id="paletteColor"></label>
+          <label>位置 <input type="number" id="paletteAt" min="0" max="100">%</label>
+        </div>
+        <div class="rampActions"><button type="button" class="addStop">＋ 追加</button><button type="button" class="removeStop">削除</button><button type="button" class="resetStops">リセット</button></div>
+      </fieldset>
+    </section>
+    <p>帯をクリックして色を追加し、つまみをドラッグして位置を調整します。各2〜8色まで設定できます。</p>
   </div>
   <div id="grade" class="pane peach" hidden><h2>濃さとフィルター <small>即時反映</small></h2>
     <div class="sliders"></div><p>鮮明度を下げると輪郭がぼけます。「粒子感」は煙の流れに合わせて動く細かな濃淡です。</p>
@@ -2076,8 +2246,8 @@ html[lang="en"] #time .adjustment label {
 <dialog id="help"><h2>使い方</h2>
 <dl>
 <dt>動作環境</dt><dd>端末のGPUをWebGPU経由で使います。CPUに切り替えて煙を計算する機能はありません。<ul><li>NVIDIA GeForce：RTX 3060 Ti（Windows版Edge）で確認済み</li><li>AMD Radeon、Intel Arc・内蔵GPU、Apple GPU：WebGPU対応の構成が必要です。本ツールでの実機確認は未実施です。</li></ul>OS・ドライバー・ブラウザーによって動作が異なります。PC版EdgeまたはChromeでハードウェアアクセラレーションを有効にしてください。内蔵GPUや計算が重い環境では「軽量 96³」から試してください。</dd>
-<dt>煙のタイプとルック</dt><dd>「設定 → 基本」で煙のタイプとルックを選べます。タイプを変えると流れと見た目が切り替わります。ルックだけを変えても流体の計算結果は変わりません。中央から広がる煙の最大サイズと広がる速さは「設定 → 時間」で調整します。大きさが100%を超えると端の煙が切れる場合があります。</dd><dt>再生・出力フレーム</dt><dd>総フレームは16〜192で変更できます。160フレームの先頭64コマを使うには、総フレーム160、開始1、終了64、出力8×8を選びます。総フレームを増やすとGPUメモリ使用量も増えます。初期設定では元の64フレーム目から透明です。範囲バーの白いつまみをドラッグすると範囲を変えずに1フレームずつ確認できます。開始と終了を含む範囲から、出力フレーム数で指定した2〜64枚を等間隔に取り出します。端数の時刻は3Dの密度を補間します。「リセット」で再生範囲を元に戻せます。</dd><dt>スタートスケール</dt><dd>中央から一度に広がる煙の、元の1フレーム目のサイズです。90%なら最大サイズの90%から膨らみます。切り出し位置と終端フェードはそのままです。</dd><dt>終端フェード</dt><dd>選択区間の後ろ何％を使って透明にするか指定します。0%なら追加のフェードはかかりません。「フェードアウト」をオフにすると、終端フェードも含めて透明にする処理を止めます。グラフは元の全区間、秒数は出力区間を示します。</dd><dt>薄い煙から消す</dt><dd>「設定 → 時間」で調整します。終盤と切り出し区間の終端フェードで、密度の低い部分を先に薄くします。3Dの煙を読み出す位置も少しずらし、縦横にそろった筋を目立ちにくくします。0%にすると従来のフェードになります。以前の設定ファイルは0%で開きます。</dd><dt>RGBの調整</dt><dd>黒点以下を0、白点以上を1とし、その間にコントラストを適用します。ハイライトは明るい部分を滑らかに抽出します。R・G・Bは倍率を掛ける前のマスク表示です。カーソルを重ねると数値を確認できます。「発光」はRをα、Gを陰影、Bを暖色の発光として合成した参考表示です。</dd><dt>ゲームでの使い方</dt><dd>RGBマスクとEXRはsRGBをオフにして読み込みます。初期設定のGとBにはすでにαを掛けています。合成例は 背景 × (1 − R) ＋ 煙色 × G ＋ 発光色 × B です。PNG・TIFF・TGAは各チャンネルに指定したHDR倍率をシェーダーで掛けてください。EXRには倍率が含まれます。発光の色は書き込みません。</dd><dt>発生源と放出時間</dt><dd>「連続放出」では2コマ目から指定コマ数の間、発生源に煙を足します。放出を止めても、すでに出た煙は流れ続けます。幅・縦幅は画面に対する割合です。「一度に広がる」は旧GPU版の中央発生です。</dd><dt>位置と塊</dt><dd>「配置」で緑の発生源からオレンジの膨らみへ向かう流れを指定できます。番号をドラッグすると各塊の広がる先が変わります。点はTabで選び、矢印キーでも移動できます。位置は左下を0%とします。ガイドはシートに含まれません。</dd><dt>膨らみ方</dt><dd>塊は推定到達時刻に合わせて密度と渦を加える演出です。風・浮力や点の近さで、位置がずれたり塊が重なったりします。0個にするとこの演出を止めます。画面端の煙は隣のコマにはみ出さないよう薄くします。</dd><dt>流体・ノイズ</dt><dd>密度と速度を3D格子で計算します。自動計算をオフにすると、まとめて調整してから「再計算」を押せます。計算中は中止できます。格子を変えると細部や流れも変わります。長い区間を高精細で再計算すると、GPUメモリを5 GB以上使う場合があります。</dd><dt>風とノイズ</dt><dd>風向きは正面から見た向きです。四角の中をドラッグするか、横風と縦風の数値を変更します。風は煙全体を運び、密度と奥行きに応じて流れを変えます。乱流の模様はバリュー、パーリン、リッジ（筋）、ウォーリー（粒）の4種類です。</dd><dt>時間・照明・画質</dt><dd>計算した立体の煙にすぐ反映されます。初期密度を上げると浮力にも影響します。見た目だけ濃くするには「画質」の「煙の濃さ」を上げます。スライダーをダブルクリックするとその値を初期化します。</dd><dt>プレビュー</dt><dd>Spaceで再生・停止、← →でコマ送り。下のグラフをドラッグしても移動できます。緑の線は放出期間（一度に広がる煙では拡大率）、オレンジの線は不透明度です。シート表示では、コマをクリックすると拡大します。</dd>
-<dt>シートをプレビュー</dt><dd>左上の「シート」で出力形式に合わせたプレビューを表示します。コマを押すとその位置のアニメーションに戻ります。EXRの明るさは画面表示用に調整します。</dd><dt>書き出し</dt><dd>左上から右へ、行ごとに並べます。割り切れないコマ数の余白は空です。PNG・TIFF・TGAは各チャンネル8ビットで、カラーはストレートα、RGBマスクはリニア値です。TIFF・TGAは非圧縮です。EXRには倍率を含む値を非圧縮16ビット浮動小数点で保存します。再生fpsとガイドは含みません。</dd>
+<dt>煙のタイプとルック</dt><dd>「設定 → 基本」で煙のタイプとルックを選べます。タイプを変えると流れと見た目が切り替わります。ルックだけを変えても流体の計算結果は変わりません。中央から広がる煙の最大サイズと広がる速さは「設定 → 広がり・消え方」で調整します。大きさが100%を超えると端の煙が切れる場合があります。</dd><dt>再生・出力フレーム</dt><dd>総フレームは16〜192で変更できます。160フレームの先頭64コマを使うには、総フレーム160、開始1、終了64、出力8×8を選びます。総フレームを増やすとGPUメモリ使用量も増えます。初期設定では元の64フレーム目から透明です。範囲バーの白いつまみをドラッグすると範囲を変えずに1フレームずつ確認できます。開始と終了を含む範囲から、出力フレーム数で指定した2〜64枚を等間隔に取り出します。端数の時刻は3Dの密度を補間します。「リセット」で再生範囲を元に戻せます。</dd><dt>初期サイズ</dt><dd>バーストの元の1フレーム目のサイズです。90%なら最大サイズの90%から膨らみます。切り出し位置と区間末のフェードはそのままです。</dd><dt>区間末のフェード</dt><dd>選択区間の後ろ何％を使って透明にするか指定します。0%なら追加のフェードはかかりません。「フェードアウト」をオフにすると、区間末のフェードも含めて透明にする処理を止めます。グラフは元の全区間、秒数は出力区間を示します。</dd><dt>薄い煙から消す</dt><dd>「設定 → 広がり・消え方」で調整します。終盤と切り出し区間の区間末のフェードで、密度の低い部分を先に薄くします。3Dの煙を読み出す位置も少しずらし、縦横にそろった筋を目立ちにくくします。0%にすると従来のフェードになります。以前の設定ファイルは0%で開きます。</dd><dt>RGBAの調整</dt><dd>黒点以下を0、白点以上を1とし、その間にコントラストを適用します。ハイライトは明るい部分を滑らかに抽出します。RGBAマスクは4チャンネルを独立して保存します。RGBマスクとEXRはAを含みません。カラー＋αは煙の色と透明度を保存します。各マスクは倍率を掛ける前の値です。カーソルを重ねると数値を確認できます。「発光」はRをα、Gを陰影、Bを暖色の発光として合成した参考表示です。</dd><dt>ゲームでの使い方</dt><dd>RGB・RGBAマスクとEXRはsRGBをオフにして読み込みます。初期設定のGとBにはすでにαを掛けています。合成例は 背景 × (1 − R) ＋ 煙色 × G ＋ 発光色 × B です。PNG・TIFF・TGAは各チャンネルに指定したHDR倍率をシェーダーで掛けてください。EXRには倍率が含まれます。発光の色は書き込みません。</dd><dt>発生源と放出時間</dt><dd>インフローでは2コマ目から指定コマ数の間、発生源に煙を足します。放出を止めても、すでに出た煙は流れ続けます。幅・縦幅は画面に対する割合です。バーストは中央で1回だけ煙を出します。</dd><dt>位置と塊</dt><dd>「配置」で緑の発生源からオレンジの膨らみへ向かう流れを指定できます。番号をドラッグすると各塊の広がる先が変わります。点はTabで選び、矢印キーでも移動できます。位置は左下を0%とします。ガイドはシートに含まれません。</dd><dt>膨らみ方</dt><dd>塊は推定到達時刻に合わせて密度と渦を加える演出です。風・浮力や点の近さで、位置がずれたり塊が重なったりします。0個にするとこの演出を止めます。画面端の煙は隣のコマにはみ出さないよう薄くします。</dd><dt>流体・ノイズ</dt><dd>密度と速度を3D格子で計算します。自動計算をオフにすると、まとめて調整してから「再計算」を押せます。計算中は中止できます。格子を変えると細部や流れも変わります。長い区間を高精細で再計算すると、GPUメモリを5 GB以上使う場合があります。</dd><dt>噴出角度</dt><dd>「噴出角度」をオンにすると、風向きとは別に発生源での噴き出す向きを調整できます。上が0°、右が90°、左が−90°です。バーストでは初速に方向をつけ、インフローでは発生源の近くで流れを曲げます。膨らむ位置は変わりません。</dd><dt>風とノイズ</dt><dd>風向きは正面から見た向きです。四角の中をドラッグするか、横風と縦風の数値を変更します。風は煙全体を運び、密度と奥行きに応じて流れを変えます。乱流の模様はバリュー、パーリン、リッジ（筋）、ウォーリー（粒）の4種類です。</dd><dt>色の変化</dt><dd>「ルック → 色の変化」でグラデーションマップを使って暗部から明部に色を割り当て、Color over Lifetimeで時間に沿って色と不透明度を掛けます。時間の基準は選択範囲か全フレームです。煙の透明な部分は透明のままです。</dd><dt>時間・ライティング・画質</dt><dd>計算した立体の煙にすぐ反映されます。初期密度を上げると浮力にも影響します。見た目だけ濃くするには「画質」の「煙の濃さ」を上げます。スライダーをダブルクリックするとその値を初期化します。</dd><dt>プレビュー</dt><dd>Spaceで再生・停止、← →でコマ送り。下のグラフをドラッグしても移動できます。緑の線は放出期間（バーストでは拡大率）、オレンジの線は不透明度です。シート表示では、コマをクリックすると拡大します。</dd>
+<dt>シートをプレビュー</dt><dd>左上の「シート」で出力形式に合わせたプレビューを表示します。コマを押すとその位置のアニメーションに戻ります。EXRの明るさは画面表示用に調整します。</dd><dt>書き出し</dt><dd>左上から右へ、行ごとに並べます。割り切れないコマ数の余白は空です。PNG・TIFF・TGAは各チャンネル8ビットで、カラーはストレートα、RGB・RGBAマスクはリニア値です。TIFF・TGAは非圧縮です。EXRには倍率を含む値を非圧縮16ビット浮動小数点で保存します。再生fpsとガイドは含みません。</dd>
 <dt>設定を残す</dt><dd>設定をJSONで保存します。前のGPU版のJSONも読み込めます。GPUやドライバーによって煙の細部が異なることがあります。ブラウザーを閉じると、保存していない設定は失われます。</dd>
 </dl><button id="closeHelp">閉じる</button></dialog>
 <dialog id="job"><h2>透過PNGを書き出し中</h2><progress max="100" value="0"></progress><button id="abort">キャンセル</button></dialog>
@@ -2111,12 +2281,20 @@ const english = {
   "通常の煙": "Color smoke",
   "煙": "Smoke",
   "倍率を掛ける前のRGBマスク": "RGB masks before HDR gain",
+  "RGBAマスクを保存します。": "Exports all four masks.",
+  "RGBのみ保存します。Aの設定は残ります。": "Exports RGB only. A settings are retained.",
+  "煙の色と透明度を保存します。割り当てを使うにはマスク形式を選んでください。": "Exports smoke color and opacity. Choose a mask format to use your channel assignments.",
+  "Aマスク": "Alpha mask",
+  "RGBマスクをAで合成": "Composite RGB masks with A",
+  "RGBAマスク PNG": "RGBA mask PNG",
+  "RGBAマスク TIFF": "RGBA mask TIFF",
+  "RGBAマスク TGA": "RGBA mask TGA",
   "Rマスク": "Red mask",
   "Gマスク": "Green mask",
   "Bマスク": "Blue mask",
   "Rをα、Gを陰影、Bを発光に使用": "Use R as alpha, G for shading, and B for glow",
   "発光": "Glow",
-  "煙とR・G・Bを一度に表示": "Show smoke and the three masks together",
+  "R・G・B・Aを一度に表示": "Show R, G, B and A together",
   "分割": "Split",
   "プレビュー背景": "Preview background",
   "背景": "Background",
@@ -2144,8 +2322,36 @@ const english = {
   "膨らみ": "Puffs",
   "流体": "Flow",
   "ノイズ": "Noise",
-  "時間": "Timing",
-  "照明": "Lighting",
+  "広がり・消え方": "Expansion & fade",
+  "広がり": "Expansion",
+  "1.00× が標準": "1.00× is standard",
+  "最大サイズ": "Max size",
+  "初期サイズは最大サイズに対する割合です。100%なら最初から最大です。": "Initial size is a percentage of the maximum size. At 100%, the smoke starts at full size.",
+  "煙の濃淡": "Smoke opacity",
+  "不透明度100%で元の濃さを保ちます。輪郭の薄れは1.00×が標準、0でオフです。": "100% opacity retains the original density. Edge thinning is standard at 1.00× and off at 0.",
+  "元のフレーム番号": "Source frames",
+  "薄れ始め": "Fade starts",
+  "完全に消える": "Fully transparent",
+  "薄れる速さは1.00×が標準です。「薄い煙から消す」は0%で均一、100%で薄い部分を最も強く消します。": "Fade speed is standard at 1.00×. Fade thin smoke is uniform at 0% and strongest in thin regions at 100%.",
+  "選択範囲の末尾に追加するフェードです。0%でオフ。": "Adds a fade over the end of the selected range. 0% turns it off.",
+  "選択範囲の最後の{value}%（元の{start}〜{end}フレーム）で透明にします。": "Fades over the last {value}% of the selection (source frames {start}–{end}).",
+  "色の変化": "Color ramps",
+  "グラデーションマップ": "Gradient map",
+  "時間に沿って色と不透明度を掛けます。": "Multiply color and opacity over time.",
+  "暗部から明部に色を割り当てます。": "Assign colors from shadows to highlights.",
+  "適用量": "Mix",
+  "時間の基準": "Time span",
+  "選択範囲": "Selected range",
+  "全フレーム": "Full simulation",
+  "色": "Color",
+  "位置": "Position",
+  "＋ 追加": "+ Add",
+  "削除": "Remove",
+  "暗部": "Shadows",
+  "明部": "Highlights",
+  "帯をクリックして色を追加し、つまみをドラッグして位置を調整します。各2〜8色まで設定できます。": "Click the bar to add a color. Drag the handles to position 2–8 stops per ramp.",
+  "「ルック → 色の変化」でグラデーションマップを使って暗部から明部に色を割り当て、Color over Lifetimeで時間に沿って色と不透明度を掛けます。時間の基準は選択範囲か全フレームです。煙の透明な部分は透明のままです。": "Under Look → Color ramps, Gradient map assigns colors from shadows to highlights. Color over Lifetime then multiplies color and opacity over the selected range or full simulation. Transparent areas stay transparent.",
+  "ライティング": "Lighting",
   "画質": "Image",
   "デフォルト": "Default",
   "淡い霧": "Light mist",
@@ -2163,14 +2369,14 @@ const english = {
   "B に入れる値": "Source for B",
   "PNG・TIFF・TGAは0〜1のマスクです。EXRには各倍率を掛けた値が入ります。": "PNG, TIFF, and TGA store masks from 0 to 1. EXR stores the values with HDR gain applied.",
   "放出方式": "Emission mode",
-  "連続放出": "Continuous",
-  "一度に広がる": "Burst",
+  "インフロー（連続）": "Inflow (continuous)",
+  "バースト（1回）": "Burst (once)",
   "形": "Shape",
   "円・楕円": "Circle / ellipse",
   "四角形": "Rectangle",
   "リング": "Ring",
   "画面で配置": "Place in preview",
-  "「連続放出」で位置・形・放出時間を調整できます。": "A single burst spreads from the center. Choose Continuous to adjust the emitter position, shape, and duration.",
+  "中央で1回だけ煙を出します。インフローでは指定した時間、煙を出し続けます。": "Burst emits once from the center. Inflow emits for the specified duration.",
   "膨らみ始める位置": "Puff center",
   "左下が 0%": "0% at bottom left",
   "個別配置を戻す": "Reset puff positions",
@@ -2213,15 +2419,15 @@ const english = {
   "AMD Radeon、Intel Arc・内蔵GPU、Apple GPU：WebGPU対応の構成が必要です。本ツールでの実機確認は未実施です。": "AMD Radeon, Intel Arc and integrated graphics, and Apple GPUs require a WebGPU-capable setup. These GPUs haven’t been tested with Smoke Studio.",
   "OS・ドライバー・ブラウザーによって動作が異なります。PC版EdgeまたはChromeでハードウェアアクセラレーションを有効にしてください。内蔵GPUや計算が重い環境では「軽量 96³」から試してください。": "Support depends on the OS, driver, and browser. Enable hardware acceleration in desktop Edge or Chrome. With integrated graphics or slow simulation, start with the Fast 96³ grid.",
   "煙のタイプとルック": "Smoke types and looks",
-  "終端フェード": "End fade",
-  "選択区間の後ろ何％を使って透明にするか指定します。0%なら追加のフェードはかかりません。「フェードアウト」をオフにすると、終端フェードも含めて透明にする処理を止めます。グラフは元の全区間、秒数は出力区間を示します。": "Fade to transparent over this percentage of the selected range. At 0%, the source fade applies by itself. Disable Fade out to bypass both fades. The graph shows the entire source. The duration reflects the output range.",
+  "区間末のフェード": "Range end fade",
+  "選択区間の後ろ何％を使って透明にするか指定します。0%なら追加のフェードはかかりません。「フェードアウト」をオフにすると、区間末のフェードも含めて透明にする処理を止めます。グラフは元の全区間、秒数は出力区間を示します。": "Fade to transparent over this percentage of the selected range. At 0%, the source fade applies by itself. Disable Fade out to bypass both fades. The graph shows the entire source. The duration reflects the output range.",
   "薄い煙から消す": "Fade thin smoke",
-  "RGBの調整": "RGB controls",
-  "黒点以下を0、白点以上を1とし、その間にコントラストを適用します。ハイライトは明るい部分を滑らかに抽出します。R・G・Bは倍率を掛ける前のマスク表示です。カーソルを重ねると数値を確認できます。「発光」はRをα、Gを陰影、Bを暖色の発光として合成した参考表示です。": "Values at or below the black point become 0. Values at or above the white point become 1. Contrast shapes the values in between. Highlights isolate bright regions with a smooth falloff. R, G, and B show the masks before HDR gain. Hover for pixel values. Glow previews R as alpha, G as shading, and B as warm emission.",
+  "RGBAの調整": "RGBA controls",
+  "黒点以下を0、白点以上を1とし、その間にコントラストを適用します。ハイライトは明るい部分を滑らかに抽出します。RGBAマスクは4チャンネルを独立して保存します。RGBマスクとEXRはAを含みません。カラー＋αは煙の色と透明度を保存します。各マスクは倍率を掛ける前の値です。カーソルを重ねると数値を確認できます。「発光」はRをα、Gを陰影、Bを暖色の発光として合成した参考表示です。": "RGBA masks export four independent channels. RGB masks and EXR omit A. Color + alpha uses smoke color and opacity. Values at or below the black point become 0. Values at or above the white point become 1. Contrast shapes the values in between. Highlights isolate bright regions with a smooth falloff. R, G, and B show the masks before HDR gain. Hover for pixel values. Glow previews R as alpha, G as shading, and B as warm emission.",
   "ゲームでの使い方": "Using sheets in a game",
-  "RGBマスクとEXRはsRGBをオフにして読み込みます。初期設定のGとBにはすでにαを掛けています。合成例は 背景 × (1 − R) ＋ 煙色 × G ＋ 発光色 × B です。PNG・TIFF・TGAは各チャンネルに指定したHDR倍率をシェーダーで掛けてください。EXRには倍率が含まれます。発光の色は書き込みません。": "Import RGB masks and EXR with sRGB disabled. By default G and B already include alpha. For example, composite with background × (1 − R) + smoke color × G + glow color × B. Apply per-channel HDR gain in your shader for PNG, TIFF, and TGA. EXR includes the gain. Choose the glow color in your shader.",
+  "RGB・RGBAマスクとEXRはsRGBをオフにして読み込みます。初期設定のGとBにはすでにαを掛けています。合成例は 背景 × (1 − R) ＋ 煙色 × G ＋ 発光色 × B です。PNG・TIFF・TGAは各チャンネルに指定したHDR倍率をシェーダーで掛けてください。EXRには倍率が含まれます。発光の色は書き込みません。": "Import RGB and RGBA masks and EXR with sRGB disabled. By default G and B already include alpha. For example, composite with background × (1 − R) + smoke color × G + glow color × B. Apply per-channel HDR gain in your shader for PNG, TIFF, and TGA. EXR includes the gain. Choose the glow color in your shader.",
   "発生源と放出時間": "Emitter and duration",
-  "「連続放出」では2コマ目から指定コマ数の間、発生源に煙を足します。放出を止めても、すでに出た煙は流れ続けます。幅・縦幅は画面に対する割合です。「一度に広がる」は旧GPU版の中央発生です。": "Continuous emission adds smoke from frame 2 for the specified duration. Existing smoke keeps moving when emission stops. Width and height are relative to the preview. Burst emits from the center once.",
+  "インフローでは2コマ目から指定コマ数の間、発生源に煙を足します。放出を止めても、すでに出た煙は流れ続けます。幅・縦幅は画面に対する割合です。バーストは中央で1回だけ煙を出します。": "Inflow adds smoke from frame 2 for the specified duration. Existing smoke keeps moving when emission stops. Width and height are relative to the preview. Burst emits from the center once.",
   "位置と塊": "Placement and puffs",
   "「配置」で緑の発生源からオレンジの膨らみへ向かう流れを指定できます。番号をドラッグすると各塊の広がる先が変わります。点はTabで選び、矢印キーでも移動できます。位置は左下を0%とします。ガイドはシートに含まれません。": "Use Place to guide the smoke from the green emitter toward the orange puff center. Drag the numbered points to adjust each puff. Use Tab and the arrow keys to move a point with the keyboard. The bottom-left corner is 0%. Guides do not appear in the exported sheet.",
   "膨らみ方": "Puff behavior",
@@ -2230,11 +2436,11 @@ const english = {
   "密度と速度を3D格子で計算します。自動計算をオフにすると、まとめて調整してから「再計算」を押せます。計算中は中止できます。格子を変えると細部や流れも変わります。長い区間を高精細で再計算すると、GPUメモリを5 GB以上使う場合があります。": "The app computes density and velocity on a 3D grid. Turn off Auto simulate to make several changes, then choose Recalculate. You can stop a running simulation. Changing the grid changes the flow and its detail. Recalculating long sequences at high detail can use 5 GB or more of GPU memory.",
   "風とノイズ": "Wind and noise",
   "風向きは正面から見た向きです。四角の中をドラッグするか、横風と縦風の数値を変更します。風は煙全体を運び、密度と奥行きに応じて流れを変えます。乱流の模様はバリュー、パーリン、リッジ（筋）、ウォーリー（粒）の4種類です。": "Wind direction is shown from the front. Drag in the wind pad or enter horizontal and vertical wind values. Wind moves the whole volume and varies with density and depth. Choose from Value, Perlin, Ridged, and Worley noise.",
-  "時間・照明・画質": "Timing, lighting, and image",
+  "時間・ライティング・画質": "Timing, lighting, and image",
   "計算した立体の煙にすぐ反映されます。初期密度を上げると浮力にも影響します。見た目だけ濃くするには「画質」の「煙の濃さ」を上げます。スライダーをダブルクリックするとその値を初期化します。": "These settings update the computed volume immediately. Initial density also changes buoyancy. Use Smoke density under Image to darken the smoke without recalculating the flow. Double-click a slider to reset it.",
-  "Spaceで再生・停止、← →でコマ送り。下のグラフをドラッグしても移動できます。緑の線は放出期間（一度に広がる煙では拡大率）、オレンジの線は不透明度です。シート表示では、コマをクリックすると拡大します。": "Use Space to play or pause and the arrow keys to step. You can also scrub the graph. The green curve represents emission duration for plumes or size for bursts. The orange curve represents opacity. In Sheet view, select a frame to enlarge it.",
+  "Spaceで再生・停止、← →でコマ送り。下のグラフをドラッグしても移動できます。緑の線は放出期間（バーストでは拡大率）、オレンジの線は不透明度です。シート表示では、コマをクリックすると拡大します。": "Use Space to play or pause and the arrow keys to step. You can also scrub the graph. The green curve represents emission duration for plumes or size for bursts. The orange curve represents opacity. In Sheet view, select a frame to enlarge it.",
   "書き出し": "Export",
-  "左上から右へ、行ごとに並べます。割り切れないコマ数の余白は空です。PNG・TIFF・TGAは各チャンネル8ビットで、カラーはストレートα、RGBマスクはリニア値です。TIFF・TGAは非圧縮です。EXRには倍率を含む値を非圧縮16ビット浮動小数点で保存します。再生fpsとガイドは含みません。": "Frames are arranged left to right, starting in the top-left corner. Unused cells stay blank. PNG, TIFF, and TGA use 8 bits per channel, with straight alpha for color and linear values for RGB masks. TIFF and TGA are uncompressed. EXR stores uncompressed 16-bit floating-point values with HDR gain applied. Exports omit playback speed and guides.",
+  "左上から右へ、行ごとに並べます。割り切れないコマ数の余白は空です。PNG・TIFF・TGAは各チャンネル8ビットで、カラーはストレートα、RGB・RGBAマスクはリニア値です。TIFF・TGAは非圧縮です。EXRには倍率を含む値を非圧縮16ビット浮動小数点で保存します。再生fpsとガイドは含みません。": "Frames are arranged left to right, starting in the top-left corner. Unused cells stay blank. PNG, TIFF, and TGA use 8 bits per channel, with straight alpha for color and linear values for RGB masks. TIFF and TGA are uncompressed. EXR stores uncompressed 16-bit floating-point values with HDR gain applied. Exports omit playback speed and guides.",
   "設定を残す": "Saving settings",
   "設定をJSONで保存します。前のGPU版のJSONも読み込めます。GPUやドライバーによって煙の細部が異なることがあります。ブラウザーを閉じると、保存していない設定は失われます。": "Save settings as JSON. You can also load JSON from earlier GPU versions. Smoke detail may vary with the GPU and driver. Save any changes you want to keep before closing the page.",
   "閉じる": "Close",
@@ -2253,6 +2459,10 @@ const english = {
   "塊の間隔": "Puff spacing",
   "広がる速さ": "Spread speed",
   "初期密度": "Initial density",
+  "噴出角度": "Jet angle",
+  "噴出角度を指定": "Enable jet angle",
+  "上が0°、右が90°、左が−90°です。": "Up is 0°, right is 90°, left is −90°.",
+  "「噴出角度」をオンにすると、風向きとは別に発生源での噴き出す向きを調整できます。上が0°、右が90°、左が−90°です。バーストでは初速に方向をつけ、インフローでは発生源の近くで流れを曲げます。膨らむ位置は変わりません。": "Enable Jet angle to steer emission independently of wind. Up is 0°, right is 90° and left is −90°. Burst biases the initial velocity. Inflow bends the stream near the emitter without moving the puff center.",
   "噴き出す強さ": "Emission force",
   "浮力": "Buoyancy",
   "渦の強さ": "Vorticity",
@@ -2264,10 +2474,9 @@ const english = {
   "層": "layers",
   "初期形状の乱れ": "Initial distortion",
   "変化の速さ": "Evolution speed",
-  "膨らむ速さ": "Expansion speed",
   "消え始め": "Fade start",
   "薄れる速さ": "Fade speed",
-  "縁のほどけ方": "Edge breakup",
+  "輪郭の薄れ": "Edge thinning",
   "水平角": "Azimuth",
   "仰角": "Elevation",
   "主光の強さ": "Key strength",
@@ -2333,7 +2542,7 @@ const english = {
   "消え方": "Dissipation",
   "放出": "Emission",
   "配置を終える": "Finish placement",
-  "到達が遅いため、塊が見えにくくなります。「流体」で噴き出す強さを上げてください。": "The smoke reaches the puffs late. Increase Emission force in Flow.",
+  "到達が遅いため、塊が見えにくくなります。「煙の流れ」で噴き出す強さを上げてください。": "The smoke reaches the puffs late. Increase Emission force under Smoke flow.",
   "塊を作らず、立ちのぼる筋だけを流します。": "A rising trail with zero puffs.",
   "画面の番号を動かすと、塊ごとに広がる先を変えられます。": "Drag the numbered points to guide each puff.",
   "個別配置した点は「塊の間隔」を変えても動きません。": "Puff spacing applies to points that have not been moved manually.",
@@ -2349,17 +2558,17 @@ const english = {
   "GPUとの接続が切れました。設定を保存し、再読込して格子を小さくしてください。": "GPU connection lost. Save your settings, reload the page, and choose a smaller grid.",
   "GPUエラー。設定を保存してページを再読込してください。": "GPU error. Save your settings and reload the page.",
   "GPUから煙の密度を読み込めませんでした。": "Could not read smoke density from the GPU.",
-  "スタートスケール": "Start scale",
-  "中央から一度に広がる煙の、元の1フレーム目のサイズです。90%なら最大サイズの90%から膨らみます。切り出し位置と終端フェードはそのままです。": "Sets the size of a burst on the first source frame. At 90%, the smoke starts at 90% of its maximum size. The range and end fade keep their current values.",
-  "「設定 → 基本」で煙のタイプとルックを選べます。タイプを変えると流れと見た目が切り替わります。ルックだけを変えても流体の計算結果は変わりません。中央から広がる煙の最大サイズと広がる速さは「設定 → 時間」で調整します。大きさが100%を超えると端の煙が切れる場合があります。": "Choose a smoke type and look under Settings → Basics. Smoke types change both motion and appearance. Looks change the appearance using the same simulation. To control the maximum size and expansion speed of a center burst, open Settings → Timing. Sizes above 100% can clip at the edges.",
-  "「設定 → 時間」で調整します。終盤と切り出し区間の終端フェードで、密度の低い部分を先に薄くします。3Dの煙を読み出す位置も少しずらし、縦横にそろった筋を目立ちにくくします。0%にすると従来のフェードになります。以前の設定ファイルは0%で開きます。": "Use Settings → Timing to remove the least dense parts first as the smoke dissipates or reaches the end of a trimmed range. The app also offsets the volume samples slightly to reduce grid lines. Set to 0% for the original fade. Older settings open at 0%.",
+  "初期サイズ": "Initial size",
+  "バーストの元の1フレーム目のサイズです。90%なら最大サイズの90%から膨らみます。切り出し位置と区間末のフェードはそのままです。": "Sets the size of a burst on the first source frame. At 90%, the smoke starts at 90% of its maximum size. The range and end fade keep their current values.",
+  "「設定 → 基本」で煙のタイプとルックを選べます。タイプを変えると流れと見た目が切り替わります。ルックだけを変えても流体の計算結果は変わりません。中央から広がる煙の最大サイズと広がる速さは「設定 → 広がり・消え方」で調整します。大きさが100%を超えると端の煙が切れる場合があります。": "Choose a smoke type and look under Settings → Basics. Smoke types change both motion and appearance. Looks change the appearance using the same simulation. To control the maximum size and expansion speed of a center burst, open Settings → Expansion & fade. Sizes above 100% can clip at the edges.",
+  "「設定 → 広がり・消え方」で調整します。終盤と切り出し区間の区間末のフェードで、密度の低い部分を先に薄くします。3Dの煙を読み出す位置も少しずらし、縦横にそろった筋を目立ちにくくします。0%にすると従来のフェードになります。以前の設定ファイルは0%で開きます。": "Use Settings → Expansion & fade to remove the least dense parts first as the smoke dissipates or reaches the end of a trimmed range. The app also offsets the volume samples slightly to reduce grid lines. Set to 0% for the original fade. Older settings open at 0%.",
   "総フレームは16〜192で変更できます。160フレームの先頭64コマを使うには、総フレーム160、開始1、終了64、出力8×8を選びます。総フレームを増やすとGPUメモリ使用量も増えます。初期設定では元の64フレーム目から透明です。範囲バーの白いつまみをドラッグすると範囲を変えずに1フレームずつ確認できます。開始と終了を含む範囲から、出力フレーム数で指定した2〜64枚を等間隔に取り出します。端数の時刻は3Dの密度を補間します。「リセット」で再生範囲を元に戻せます。": "Set Total to 16–192 frames. To export the first 64 frames of a 160-frame simulation, set Total to 160, Start to 1, End to 64 and output to 8×8. Longer simulations use more GPU memory. By default the range is 1–72. Source frame 64 and later are transparent. Drag the white playhead on the range bar to inspect each source frame without changing the range. Sample 2–64 output frames evenly across the range, including the start and end. The app interpolates 3D density at fractional frames. Use Reset beside the range bar to restore the full range.",
   "設定": "Settings",
   "総フレーム": "Total",
   "計算する長さ（16〜192フレーム）": "Simulation length (16–192 frames)",
   "フェードアウト": "Fade out",
   "消えるフレーム": "Fade end frame",
-  "オフにすると終端フェードも止まり、煙の濃さは流体の変化に従います。": "Turn off to bypass both fades. Smoke can still thin as it moves.",
+  "オフにすると区間末のフェードも止まり、煙の濃さは流体の変化に従います。": "Turn off to bypass both fades. Smoke can still thin as it moves.",
   "基本": "Basics",
   "煙のスタイル": "Smoke style",
   "タイプ": "Type",
@@ -2454,6 +2663,9 @@ const formats = Object.freeze({
   data: { label: 'RGBマスク PNG', ext: 'png', channels: 3 },
   dataTiff: { label: 'RGBマスク TIFF', ext: 'tiff', channels: 3 },
   dataTga: { label: 'RGBマスク TGA', ext: 'tga', channels: 3 },
+  rgba: { label: 'RGBAマスク PNG', ext: 'png', channels: 4, packed: true },
+  rgbaTiff: { label: 'RGBAマスク TIFF', ext: 'tiff', channels: 4, packed: true },
+  rgbaTga: { label: 'RGBAマスク TGA', ext: 'tga', channels: 4, packed: true },
   exr: { label: 'RGB HDR EXR', ext: 'exr', channels: 3 },
 });
 
@@ -2615,6 +2827,7 @@ const groups = {
   flow: [
     ['mass', '初期密度', 25, 200, 100],
     ['impulse', '噴き出す強さ', 0, 175, 100],
+    ['jetAngle', '噴出角度', -180, 180, 0, '°'],
     ['lift', '浮力', -150, 200, 100],
     ['spin', '渦の強さ', 0, 300, 100],
     ['windX', '横風', -100, 100, 0],
@@ -2628,11 +2841,11 @@ const groups = {
     ['evolve', '変化の速さ', 0, 250, 100],
   ],
   time: [
-    ['speed', '膨らむ速さ', 25, 250, 100],
-    ['size', '大きさ', 40, 150, 100],
+    ['speed', '広がる速さ', 25, 250, 100, '×'],
+    ['size', '最大サイズ', 40, 150, 100, '×'],
     ['fade', '消え始め', 7, 80, 24],
-    ['decay', '薄れる速さ', 35, 250, 100],
-    ['breakup', '縁のほどけ方', 0, 250, 100],
+    ['decay', '薄れる速さ', 35, 250, 100, '×'],
+    ['breakup', '輪郭の薄れ', 0, 250, 100, '×'],
     ['densityFade', '薄い煙から消す', 0, 100, 80],
     ['opacity', '不透明度', 5, 100, 100],
   ],
@@ -2732,7 +2945,12 @@ function validate(obj) {
   // Legacy lighting types were center bursts with custom flow and light values.
   if (obj.type === 'ember' || obj.type === 'ice')
     obj = { ...obj, type: 'standard', look: obj.look === 'base' ? 'custom' : obj.look };
-  obj = { fadeOut: true, fadeEnd: 0, ...obj };
+  obj = { fadeOut: true, fadeStart: 0, fadeEnd: 0, ...obj };
+  if (obj.jetAngle === undefined) obj.jetAngle = 0;
+  if (obj.jetEnabled === undefined) obj.jetEnabled = false;
+  if (typeof obj.jetEnabled !== 'boolean') throw Error();
+  if (Array.isArray(obj.ch) && obj.ch.length === 3) obj.ch = [...obj.ch, { ...chDefaults[3] }];
+  for (const key of ['life', 'palette']) obj[key] = validateRamp(key, obj[key]);
   checkExtra(obj);
   if (
     !obj ||
@@ -2779,19 +2997,59 @@ const signalNames = [
   '緑 × α',
   '青 × α',
 ];
-const chDefaults = [0, 1, 2].map((kind, i) => ({
+const chDefaults = [0, 1, 2, 0].map((kind, i) => ({
   kind,
   black: i === 2 ? 19 : 0,
   white: i === 2 ? 81 : 100,
   power: i === 2 ? 145 : 100,
   gain: i === 2 ? 6 : 1,
 }));
+const stop = (at, color, opacity = 100) => ({ at, color, opacity });
+const rampDefaults = {
+  life: { enabled: false, full: false, stops: [stop(0, '#ffffff'), stop(100, '#a3caff', 50)] },
+  palette: { enabled: false, mix: 100, stops: [stop(0, '#12213e'), stop(50, '#c26958'), stop(100, '#fff0bd')] },
+};
+function validateRamp(name, value) {
+  if (value === undefined) return rampDefaults[name];
+  const percent = (v) => Number.isInteger(v) && v >= 0 && v <= 100;
+  if (!value || typeof value.enabled !== 'boolean' ||
+      (name === 'life' ? typeof value.full !== 'boolean' : !percent(value.mix)) ||
+      !Array.isArray(value.stops) || value.stops.length < 2 || value.stops.length > 8) throw Error();
+  let last = -1;
+  const stops = value.stops.map(({ at, color, opacity }) => {
+    if (!percent(at) || at <= last || !percent(opacity) ||
+        typeof color !== 'string' || !/^#[a-f0-9]{6}$/i.test(color)) throw Error();
+    last = at;
+    return stop(at, color, name === 'life' ? opacity : 100);
+  });
+  return { enabled: value.enabled, stops, ...(name === 'life' ? { full: value.full } : { mix: value.mix }) };
+}
+function stopValues(key) {
+  const rgb = [1, 3, 5].map((i) => parseInt(key.color.slice(i, i + 2), 16) / 255);
+  return [...rgb, key.opacity / 100];
+}
+function sampleStops(stops, position) {
+  const i = stops.findIndex((key) => key.at >= position);
+  if (i <= 0) return stopValues(stops[i === 0 ? 0 : stops.length - 1]);
+  const a = stops[i - 1], b = stops[i], end = stopValues(b);
+  const f = (position - a.at) / (b.at - a.at);
+  return stopValues(a).map((v, j) => v + (end[j] - v) * f);
+}
+function lifePosition(t, r) {
+  return r.life.full ? t : Math.max(0, Math.min(1, (t * (r.seq - 1) - r.from + 1) / (r.to - r.from)));
+}
+function lifeTint(t, r) {
+  return r.life.enabled ? sampleStops(r.life.stops, lifePosition(t, r) * 100) : [1, 1, 1, 1];
+}
 const extraConfig = {
+  ...rampDefaults,
   version: 4,
   type: 'standard',
   seq: 64,
+  jetEnabled: false,
   fadeOut: true,
   fadeEnd: 0,
+  fadeStart: 0,
   from: 1,
   to: 64,
   frames: 64,
@@ -2804,7 +3062,7 @@ const extraConfig = {
   fine: 100,
 };
 Object.assign(defaults, burst, extraConfig, { seq: 72, from: 1, to: 72 });
-simKeys.push('seq');
+simKeys.push('seq', 'jetEnabled');
 function checkExtra(x) {
   const num = (a, lo, hi) => Number.isInteger(a) && a >= lo && a <= hi;
   if (
@@ -2813,6 +3071,7 @@ function checkExtra(x) {
     !(typeof x.format === 'string' && Object.hasOwn(formats, x.format)) ||
     !num(x.seq, 16, 192) ||
     typeof x.fadeOut !== 'boolean' ||
+    !num(x.fadeStart, 0, fadeFrame(x) - 1) ||
     (x.fadeEnd !== 0 && !num(x.fadeEnd, 2, x.seq)) ||
     !num(x.frames, 2, 64) ||
     !num(x.from, 1, x.seq - 1) ||
@@ -2822,7 +3081,7 @@ function checkExtra(x) {
     !num(x.tail, 0, 100) ||
     !num(x.fine, 30, 240) ||
     !Array.isArray(x.ch) ||
-    x.ch.length !== 3
+    x.ch.length !== 4
   )
     throw Error();
   for (const c of x.ch) {
@@ -2858,13 +3117,19 @@ function growth(t, r) {
 function fadeFrame(r) {
   return r.fadeEnd || (r.seq === 72 ? 64 : r.seq);
 }
+// Keep the old percentage-based onset unless a source frame is entered.
+function fadeOnset(r) {
+  const end = (fadeFrame(r) - 1) / (r.seq - 1);
+  const baseEnd = r.seq === 72 ? 63 / 71 : 1;
+  const onset = r.fadeStart ? (r.fadeStart - 1) / (r.seq - 1) : r.fade * 0.01 * (end / baseEnd);
+  return Math.min(onset, end - 1 / (r.seq - 1));
+}
 function endFade(t, r) {
   if (!r.fadeOut) return 1;
   const pos = (t * (r.seq - 1) - (r.from - 1)) / (r.to - r.from);
   const trim = r.tail ? 1 - smooth(1 - r.tail / 100, 1, pos) : 1;
   const end = (fadeFrame(r) - 1) / (r.seq - 1);
-  const baseEnd = r.seq === 72 ? 63 / 71 : 1;
-  const start = Math.min(r.fade * 0.01 * (end / baseEnd), end - 1 / (r.seq - 1));
+  const start = fadeOnset(r);
   return Math.pow(1 - smooth(start, end, t), 0.0079 * r.decay) * trim;
 }
 function alpha(t, r) {
@@ -2933,7 +3198,7 @@ function uniforms(r, i, fit = 1) {
   const [x, y] = offset(t, r);
   const a = (r.az * Math.PI) / 180,
     b = (r.elev * Math.PI) / 180;
-  const v = new Float32Array(148);
+  const v = new Float32Array(192);
   v.set([
     r.grid,
     i,
@@ -2981,15 +3246,30 @@ function uniforms(r, i, fit = 1) {
   if (r.plume) plumeConfig(v, r, i);
   v[42] = i - Math.floor(i);
   v[43] = r.seq - 1;
+  if (r.jetEnabled) {
+    const theta = r.jetAngle * Math.PI / 180;
+    v[144] = Math.sin(theta);
+    v[147] = Math.cos(theta);
+  }
   v[143] = r.fine * 0.01;
   // Only act on the falling envelope, including a trimmed interval's fade.
   const fade = endFade(t, r);
   v[145] = r.densityFade * 0.01 * (1 - smooth(0, 0.62, fade));
   v[146] = 1 - fade;
   r.ch.forEach((c, j) => {
-    v.set([c.kind, c.black / 100, c.white / 100, c.power * 0.01], 128 + j * 4);
-    v[140 + j] = c.gain;
+    v.set([c.kind, c.black / 100, c.white / 100, c.power * 0.01], j === 3 ? 148 : 128 + j * 4);
+    if (j < 3) v[140 + j] = c.gain;
   });
+  v.set(lifeTint(t, r), 152);
+  if (r.palette.enabled) {
+    v[156] = r.palette.stops.length;
+    v[157] = r.palette.mix / 100;
+    r.palette.stops.forEach((p, j) => {
+      const values = stopValues(p);
+      values[3] = p.at / 100;
+      v.set(values, 160 + j * 4);
+    });
+  }
   return v;
 }
 class Engine {
@@ -3028,7 +3308,7 @@ class Engine {
       addressModeV: 'repeat',
       addressModeW: 'repeat',
     });
-    this.conf = d.createBuffer({ size: 592, usage: B.UNIFORM | B.COPY_DST });
+    this.conf = d.createBuffer({ size: 768, usage: B.UNIFORM | B.COPY_DST });
     this.pixels = d.createBuffer({ size: 512 * 512 * 16, usage: B.STORAGE | B.COPY_SRC });
     this.read = d.createBuffer({ size: 512 * 512 * 16, usage: B.MAP_READ | B.COPY_DST });
     this.floatImage = d.createBuffer({ size: 512 * 512 * 16, usage: B.STORAGE });
@@ -3311,7 +3591,7 @@ async function exportSheet(r, signal, report) {
     w = s * cols,
     h = s * rows(r),
     exr = r.format === 'exr';
-  const { ext, channels: c } = formats[r.format];
+  const { ext, channels: c, packed } = formats[r.format];
   const prefix = ext === 'png' ? 1 : 0;
   const stride = exr ? 8 + w * 6 : prefix + w * c,
     buf = new Uint8Array(h * stride);
@@ -3333,7 +3613,11 @@ async function exportSheet(r, signal, report) {
           buf[pos++] = p[k + 1];
           buf[pos++] = p[k + 2];
         }
-      } else buf.set(p.subarray(y * s * 4, (y + 1) * s * 4), prefix + line + 4 * ox);
+      } else {
+        // Copy all four bytes directly. Even an entirely zero A must preserve RGB.
+        const offset = ((packed ? s : 0) + y) * s * 4;
+        buf.set(p.subarray(offset, offset + s * 4), prefix + line + 4 * ox);
+      }
     }
     report(((i + 1) * 83) / r.frames);
   });
@@ -3361,7 +3645,7 @@ async function exportSheet(r, signal, report) {
   report(96);
   await sleep(0);
   signal.throwIfAborted();
-  const profile = c === 4 ? [chunk('sRGB', Uint8Array.of(0))] : [];
+  const profile = c === 4 && !packed ? [chunk('sRGB', Uint8Array.of(0))] : [];
   return new Blob(
     [
       Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10),
@@ -3384,12 +3668,14 @@ const tone = Uint8Array.from({ length: 65536 }, (_, i) => {
   return Math.round(255 * (1 - Math.exp(-t)) ** (1 / 2.2));
 });
 function preview(p, s, view = ui.view) {
+  if (view === 'rgba') return composite(p.subarray(s * s * 4), s, ui.bg);
   if (view === 'smoke') return composite(p, s, ui.bg);
   const im = new ImageData(s, s),
     d = im.data,
     markers = s * s * 4;
   if (view === 'rgb') {
     d.set(p.subarray(markers, markers * 2));
+    for (let j = 3; j < markers; j += 4) d[j] = 255;
     return im;
   }
   if (view === 'glow') {
@@ -3405,7 +3691,7 @@ function preview(p, s, view = ui.view) {
       d[j + 3] = 255;
     }
   } else {
-    const k = 'RGB'.indexOf(view);
+    const k = 'RGBA'.indexOf(view);
     for (let j = 0; j < markers; j += 4) {
       d[j] = d[j + 1] = d[j + 2] = p[markers + j + k];
       d[j + 3] = 255;
@@ -3547,6 +3833,7 @@ function seek(f) {
   f = Math.min(r.frames - 1, Math.max(0, f));
   if (ui.sheet) f = Math.round(f);
   ui.frame = f;
+  updateLifeCursor();
   ui.draw = true;
   $('num').textContent = String(Math.round((f + 1) * 10) / 10).padStart(2, '0');
   $('total').textContent = r.frames;
@@ -3579,7 +3866,7 @@ function curves() {
       ? Number(t * (r.seq - 1) >= 0.5 && t * (r.seq - 1) <= r.duration + 0.5)
       : growth(t, r) / Math.max(1, r.size / 100);
   $('growth').setAttribute('d', curve(envelope));
-  const d = curve(alpha);
+  const d = curve((t, r) => alpha(t, r) * lifeTint(t, r)[3]);
   $('opacityCurve').setAttribute('d', d);
   $('fill').setAttribute('d', d + 'L630 52H0Z');
   const ticks = document.querySelector('.ticks');
@@ -3644,7 +3931,15 @@ function controls() {
   $('fadeEnd').max = r.seq;
   $('fadeEnd').value = fadeFrame(r);
   $('fadeEnd').disabled = !r.fadeOut;
-  for (const k of ['fade', 'decay', 'densityFade', 'tail']) {
+  $('fadeStart').disabled = !r.fadeOut;
+  $('fadeStart').max = fadeFrame(r) - 1;
+  $('fadeStart').value = Math.round(1 + fadeOnset(r) * (r.seq - 1));
+  $('tailInfo').textContent = r.tail && r.fadeOut
+    ? tr('選択範囲の最後の{value}%（元の{start}〜{end}フレーム）で透明にします。', {
+        value: r.tail, start: +(r.to - (r.to - r.from) * r.tail / 100).toFixed(1), end: r.to,
+      })
+    : tr('選択範囲の末尾に追加するフェードです。0%でオフ。');
+  for (const k of ['decay', 'densityFade', 'tail']) {
     $(k).disabled = $(k + 'Value').disabled = !r.fadeOut;
   }
   $('countNum').value = r.frames;
@@ -3669,6 +3964,7 @@ function editCut(values, first = false) {
   Object.assign(r, values);
   r.duration = Math.min(r.duration, r.seq - 2);
   r.fadeEnd = Math.min(r.fadeEnd, r.seq);
+  r.fadeStart = Math.min(r.fadeStart, fadeFrame(r) - 1);
   seek(first ? 0 : pos * (r.frames - 1));
   controls();
   changed();
@@ -3679,6 +3975,8 @@ bindNumber($('seqNum'), () => recipe.seq, (seq) => {
   editCut({ seq, from: Math.min(recipe.from, to - 1), to });
 }, 16, 192);
 $('fadeOut').onchange = (e) => editCut({ fadeOut: e.target.checked });
+bindNumber($('fadeStart'), () => Math.round(1 + fadeOnset(recipe) * (recipe.seq - 1)),
+  (n) => editCut({ fadeStart: n }), 1, 191);
 bindNumber($('fadeEnd'), () => fadeFrame(recipe), (n) => editCut({ fadeEnd: Math.min(n, recipe.seq) }), 2, 192);
 for (const [id, lo, hi] of [
   ['from', 1, 191],
@@ -3749,7 +4047,7 @@ function drawControl(k, v) {
 field(
   'cutFields',
   'initial',
-  'スタートスケール',
+  '初期サイズ',
   0,
   100,
   '%',
@@ -3759,7 +4057,7 @@ field(
 field(
   'tailFields',
   'tail',
-  '終端フェード',
+  '区間末のフェード',
   0,
   100,
   '%',
@@ -3779,7 +4077,7 @@ function go(f) {
   seek(Math.min(recipe.frames - 1, Math.max(0, f)));
 }
 function mode(sheet) {
-  if (sheet) view(formats[recipe.format].channels === 4 ? 'smoke' : 'rgb');
+  if (sheet) view(formats[recipe.format].packed ? 'rgba' : formats[recipe.format].channels === 4 ? 'smoke' : 'rgb');
   ui.sheet = sheet;
   showGuide();
   specs();
@@ -3923,7 +4221,7 @@ async function draw(stamp) {
     const cols = columns(r);
     art.width = tile * cols;
     art.height = tile * rows(r);
-    ctx.fillStyle = ui.view === 'smoke' ? '#161b20' : '#000';
+    ctx.fillStyle = ['smoke', 'rgba'].includes(ui.view) ? '#161b20' : '#000';
     ctx.fillRect(0, 0, art.width, art.height);
     ctx.imageSmoothingQuality = 'high';
     for (let i = 0; i < r.frames; i++) {
@@ -3945,7 +4243,7 @@ async function draw(stamp) {
       edge = split ? s * 2 : s;
     if (art.width !== edge || art.height !== edge) art.width = art.height = edge;
     if (split) {
-      ['smoke', 'R', 'G', 'B'].forEach((ch, i) =>
+      ['R', 'G', 'B', 'A'].forEach((ch, i) =>
         ctx.putImageData(preview(p, s, ch), (i % 2) * s, Math.floor(i / 2) * s),
       );
     } else ctx.putImageData(preview(p, s), 0, 0);
@@ -4027,11 +4325,14 @@ pad.onpointerdown = (e) => {
 pad.onpointermove = drag;
 $('zero').onclick = () => setWind(0, 0);
 function updateNumber(k) {
+  if (k === 'fade') return; // Legacy percentage displayed through fadeOnset().
   const el = $(k),
     v = recipe[k];
+  if (k === 'jetAngle') updateJet();
   el.value = v;
   el.style.setProperty('--stop', (100 * (v - el.min)) / (el.max - el.min) + '%');
-  $(k + 'Value').value = k === 'exposure' || k === 'gamma' ? (v / 100).toFixed(2) : v;
+  const number = $(k + 'Value');
+  number.value = number.step === '0.01' ? (v / 100).toFixed(2) : v;
 }
 function bindNumber(el, get, set, lo, hi, div = 1) {
   el.onfocus = () => el.select();
@@ -4055,6 +4356,7 @@ function bindNumber(el, get, set, lo, hi, div = 1) {
 }
 for (const [page, list] of Object.entries(groups)) {
   for (const [k, title, lo, hi, def, unit = '%'] of list) {
+    if (k === 'fade') continue;
     const box = document.createElement('div');
     box.className = 'adjustment';
     const div = unit === 'EV' || unit === '×' ? 100 : 1;
@@ -4097,6 +4399,25 @@ for (const [page, list] of Object.entries(groups)) {
     bindNumber($(k + 'Value'), () => recipe[k], set, lo, hi, div);
   }
 }
+for (const k of ['size', 'speed']) $('cutFields').appendChild($(k).parentElement);
+for (const k of ['opacity', 'breakup']) $('smokeAmount').appendChild($(k).parentElement);
+const jetRow = $('jetAngle').parentElement;
+jetRow.querySelector('label').outerHTML =
+  '<label class="jetToggle"><input id="jetEnabled" type="checkbox" aria-label="噴出角度を指定">噴出角度</label>';
+$('jetAngle').setAttribute('aria-label', '噴出角度');
+jetRow.insertAdjacentHTML('afterend',
+  '<p id="jetHint" hidden><span id="jetArrow" aria-hidden="true">↑</span>上が0°、右が90°、左が−90°です。</p>');
+function updateJet() {
+  $('jetEnabled').checked = recipe.jetEnabled;
+  $('jetAngle').disabled = $('jetAngleValue').disabled = !recipe.jetEnabled;
+  $('jetHint').hidden = !recipe.jetEnabled;
+  $('jetArrow').style.transform = 'rotate(' + recipe.jetAngle + 'deg)';
+}
+$('jetEnabled').onchange = (e) => {
+  recipe.jetEnabled = e.target.checked;
+  updateJet();
+  userChange(['jetEnabled']);
+};
 function seed(v) {
   recipe.seed = v;
   $('seed').value = v;
@@ -4112,6 +4433,7 @@ for (const k of ['form', 'plume', 'kind', 'grid', 'keyColor', 'fillColor']) {
 }
 function apply(r) {
   recipe = { ...r };
+  rampEditors.forEach((render) => render());
   for (const [k] of params) updateNumber(k);
   for (const k of ['form', 'plume', 'kind', 'seed', 'grid', 'keyColor', 'fillColor']) $(k).value = r[k];
   tab('cut');
@@ -4124,7 +4446,7 @@ function apply(r) {
 }
 const families = {
   cut: ['cut', 'time'],
-  style: ['grade', 'light'],
+  style: ['grade', 'light', 'ramps'],
   pack: ['pack'],
 };
 const activePage = { cut: 'cut', style: 'grade', pack: 'pack' };
@@ -4160,7 +4482,7 @@ function view(name) {
   document.body.dataset.view = name;
   for (const b of document.querySelectorAll('#views button')) pressed(b, b.dataset.view === name);
   ui.changed = ui.draw = true;
-  if ('RGB'.includes(name)) editing = 'RGB'.indexOf(name);
+  if ('RGBA'.includes(name)) editing = 'RGBA'.indexOf(name);
   if (name !== 'smoke') {
     placing = false;
     showGuide();
@@ -4175,15 +4497,19 @@ let editing = 2;
 const channelKeys = ['black', 'white', 'power', 'gain'];
 function channelPanel() {
   const ch = recipe.ch[editing];
-  $('mapTitle').textContent = tr('{channel} に入れる値', { channel: 'RGB'[editing] });
+  const f = formats[recipe.format];
+  const message = tr(f.packed ? 'RGBAマスクを保存します。' : f.channels === 3 ? 'RGBのみ保存します。Aの設定は残ります。' : '煙の色と透明度を保存します。割り当てを使うにはマスク形式を選んでください。');
+  if ($('maskStatus').textContent !== message) $('maskStatus').textContent = message;
+  $('gain').disabled = $('gainValue').disabled = editing === 3;
+  $('mapTitle').textContent = tr('{channel} に入れる値', { channel: 'RGBA'[editing] });
   $('signal').value = ch.kind;
   const short = ['不透明度', '陰影', 'ハイライト', '影', '輝度', '赤', '緑', '青'];
-  for (let j = 0; j < 3; j++) {
+  for (let j = 0; j < 4; j++) {
     const card = $('card' + j);
     card.querySelector('span').textContent = tr(short[recipe.ch[j].kind]);
     pressed(card, j === editing);
   }
-  $('pack').style.setProperty('--accent', ['#ff868f', '#7de3ae', '#87b5ff'][editing]);
+  $('pack').style.setProperty('--accent', ['#ff868f', '#7de3ae', '#87b5ff', '#e8e8f5'][editing]);
   for (const k of channelKeys) drawControl(k, ch[k]);
 }
 function updateChannel(k, n) {
@@ -4196,7 +4522,7 @@ function updateChannel(k, n) {
   channelPanel();
   changed();
 }
-for (const [j, k] of Array.from('RGB').entries()) {
+for (const [j, k] of Array.from('RGBA').entries()) {
   const btn = document.createElement('button');
   btn.dataset.key = k;
   btn.id = 'card' + j;
@@ -4234,7 +4560,10 @@ $('restoreCh').onclick = () => {
 $('format').onchange = (e) => {
   recipe.format = e.target.value;
   specs();
-  if (formats[recipe.format].channels === 4) view('smoke');
+  if (formats[recipe.format].packed) {
+    tab('pack');
+    view('rgba');
+  } else if (formats[recipe.format].channels === 4) view('smoke');
   else {
     tab('pack');
     view(!ui.sheet && recipe.format === 'exr' ? 'glow' : 'rgb');
@@ -4250,13 +4579,13 @@ function inspect() {
   if (o.hidden) return;
   const map = (u) => Math.min(s - 1, Math.floor(s * (ui.view === 'split' ? (u * 2) % 1 : u)));
   const j = 4 * (map(p.y) * s + map(p.x));
-  const hdr = recipe.format === 'exr' || ui.view === 'glow';
+  const hdr = (recipe.format === 'exr' && ui.view !== 'A' && ui.view !== 'rgba') || ui.view === 'glow';
   const half = new Uint16Array(bytes.buffer, s * s * 8);
   const v = (i) => (hdr ? float16[half[j + i]] : bytes[4 * s * s + j + i] / 255);
   o.textContent =
     (hdr ? 'HDR' : '8-bit') +
     '   ' +
-    ['R', 'G', 'B'].map((c, i) => c + ' ' + v(i).toFixed(3)).join('    ');
+    Array.from(hdr ? 'RGB' : 'RGBA').map((c, i) => c + ' ' + v(i).toFixed(3)).join('    ');
 }
 art.onpointermove = (e) => {
   const b = art.getBoundingClientRect();
@@ -4289,6 +4618,9 @@ function changeLook(name) {
   const base = { ...(recipe.plume ? riseRecipe : burst), ...preset[recipe.type], ...looks[name] };
   for (const k of lookKeys) recipe[k] = base[k];
   recipe.look = name;
+  for (const key of ['life', 'palette']) recipe[key] = { ...recipe[key], enabled: false };
+  rampEditors.forEach((render) => render());
+  curves();
   for (const k of lookKeys) {
     if (k.endsWith('Color')) $(k).value = recipe[k];
     else updateNumber(k);
@@ -4305,6 +4637,7 @@ function setType(id, settingsPage = false) {
     'seq',
     'fadeOut',
     'fadeEnd',
+    'fadeStart',
     'grid',
     'fps',
     'tile',
@@ -4480,6 +4813,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   applyLanguage(preferredLanguage());
   $('language').onchange = (e) => {
     applyLanguage(e.currentTarget.value, true);
+    rampEditors.forEach((render) => render());
     controls();
     showGuide();
     status();
@@ -4530,7 +4864,6 @@ function showGuide() {
   document.body.classList.toggle('plume', !!r.plume);
   document.body.classList.toggle('placing', show);
   $('handles').hidden = !show;
-  document.querySelector('#time h2').firstChild.textContent = tr(r.plume ? '消え方' : '膨らみと消え方') + ' ';
   document.querySelector('.legend span').textContent = tr(r.plume ? '放出' : '大きさ');
   $('editBtn').disabled = !r.plume;
   pressed($('editBtn'), show);
@@ -4543,7 +4876,7 @@ function showGuide() {
   const arrives = 1 + p.L / (0.066 * (0.25 + (0.75 * r.impulse) / 100));
   $('ballnote').textContent = tr(
     arrives > recipe.seq * 0.76 && r.count
-      ? '到達が遅いため、塊が見えにくくなります。「流体」で噴き出す強さを上げてください。'
+      ? '到達が遅いため、塊が見えにくくなります。「煙の流れ」で噴き出す強さを上げてください。'
       : r.count === 0
         ? '塊を作らず、立ちのぼる筋だけを流します。'
         : $('even').disabled
@@ -4639,10 +4972,139 @@ document.addEventListener('keydown', (e) => {
     showGuide();
   }
 });
+
+// Each edit replaces the ramp, keeping presets, saved recipes and undo snapshots independent.
+function bindRamp(key) {
+  const section = $(key), field = section.querySelector('fieldset');
+  const strip = section.querySelector('canvas'), rail = section.querySelector('.stops');
+  const add = section.querySelector('.addStop'), remove = section.querySelector('.removeStop');
+  const color = $(key + 'Color'), at = $(key + 'At'), enabled = $(key + 'On');
+  const life = key === 'life';
+  let active = 0;
+  const bounds = () => {
+    const p = recipe[key].stops;
+    return [active ? p[active - 1].at + 1 : 0, active + 1 < p.length ? p[active + 1].at - 1 : 100];
+  };
+  function commit(patch) {
+    recipe[key] = { ...recipe[key], ...patch };
+    recipe.look = $('look').value = 'custom';
+    render();
+    updateLifeCursor();
+    if (life) curves();
+    changed();
+  }
+  function modify(patch) {
+    commit({ stops: recipe[key].stops.map((p, i) => i === active ? { ...p, ...patch } : p) });
+  }
+  function move(x) {
+    const [lo, hi] = bounds();
+    modify({ at: Math.min(hi, Math.max(lo, x)) });
+  }
+  function location(e) {
+    const rect = strip.getBoundingClientRect();
+    return Math.max(0, Math.min(100, Math.round(100 * (e.clientX - rect.left) / rect.width)));
+  }
+  function insert(x) {
+    if (field.disabled) return;
+    const stops = recipe[key].stops.slice();
+    const existing = stops.findIndex(p => p.at === x);
+    if (existing >= 0) { active = existing; render(); return; }
+    if (stops.length >= 8) return;
+    const vals = sampleStops(stops, x);
+    const hex = '#' + vals.slice(0, 3).map(v => Math.round(255 * v).toString(16).padStart(2, '0')).join('');
+    const point = stop(x, hex, Math.round(100 * vals[3]));
+    stops.push(point);
+    stops.sort((a, b) => a.at - b.at);
+    active = stops.indexOf(point);
+    commit({ stops });
+  }
+  function render() {
+    const r = recipe[key], points = r.stops;
+    active = Math.min(active, points.length - 1);
+    const current = points[active];
+    enabled.checked = r.enabled;
+    field.disabled = !r.enabled;
+    color.value = current.color;
+    [at.min, at.max] = bounds();
+    at.value = current.at;
+    if (life) {
+      $('lifeOpacity').value = current.opacity;
+      $('lifeFull').value = Number(r.full);
+    } else {
+      $('paletteMix').value = r.mix;
+      $('mixValue').textContent = r.mix + '%';
+    }
+    add.disabled = points.length >= 8;
+    remove.disabled = points.length <= 2;
+    const image = new ImageData(strip.width, 1);
+    for (let x = 0; x < strip.width; x++) {
+      const values = sampleStops(points, x * 100 / (strip.width - 1));
+      for (let j = 0; j < 4; j++) image.data[x * 4 + j] = values[j] * 255;
+    }
+    strip.getContext('2d').putImageData(image, 0, 0);
+    while (rail.children.length > points.length) rail.lastChild.remove();
+    points.forEach((p, i) => {
+      let btn = rail.children[i];
+      if (!btn) {
+        btn = document.createElement('button');
+        btn.type = 'button';
+        rail.appendChild(btn);
+        btn.onclick = () => { active = i; render(); };
+        btn.onpointerdown = e => {
+          if (e.button || field.disabled) return;
+          active = i;
+          btn.setPointerCapture(e.pointerId);
+          render();
+        };
+        btn.onpointermove = e => {
+          if (btn.hasPointerCapture(e.pointerId)) move(location(e));
+        };
+        btn.onkeydown = e => {
+          if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+            e.preventDefault();
+            active = i;
+            move(recipe[key].stops[i].at + (e.key === 'ArrowLeft' ? -1 : 1));
+          }
+        };
+      }
+      btn.style.left = p.at + '%';
+      btn.style.backgroundColor = p.color;
+      btn.setAttribute('aria-label', tr('色') + ' ' + (i + 1) + ' · ' + p.at + '%');
+      pressed(btn, active === i);
+    });
+  }
+  enabled.onchange = () => commit({ enabled: enabled.checked });
+  color.oninput = () => modify({ color: color.value });
+  bindNumber(at, () => recipe[key].stops[active].at, move, 0, 100);
+  if (life) {
+    bindNumber($('lifeOpacity'), () => recipe.life.stops[active].opacity, n => modify({ opacity: n }), 0, 100);
+    $('lifeFull').onchange = e => commit({ full: e.target.value === '1' });
+  } else $('paletteMix').oninput = e => commit({ mix: Number(e.target.value) });
+  field.onkeydown = e => e.stopPropagation();
+  strip.onclick = e => insert(location(e));
+  add.onclick = () => {
+    const edges = [0, ...recipe[key].stops.map(p => p.at), 100];
+    let i = 1;
+    for (let j = 2; j < edges.length; j++)
+      if (edges[j] - edges[j - 1] > edges[i] - edges[i - 1]) i = j;
+    insert(Math.round((edges[i] + edges[i - 1]) / 2));
+  };
+  remove.onclick = () => commit({ stops: recipe[key].stops.filter((_, i) => i !== active) });
+  section.querySelector('.resetStops').onclick = () => {
+    active = 0;
+    commit({ ...rampDefaults[key], enabled: true });
+  };
+  return render;
+}
+const rampEditors = ['life', 'palette'].map(bindRamp);
+function updateLifeCursor() {
+  const t = source(ui.frame, recipe) / (recipe.seq - 1);
+  $('lifeCursor').style.left = lifePosition(t, recipe) * 100 + '%';
+}
 </script>
 <script id="kernel" type="text/wgsl">// Velocity is stored in grid cells per substep. The moving coordinate system
 // follows the bulk wind. Differential wind drag remains in the projected field.
-struct Params { v:array<vec4f,37> }
+struct Params { v:array<vec4f,48> }
 @group(0) @binding(0) var<uniform> param:Params;
 @group(0) @binding(1) var a:texture_3d<f32>;
 @group(0) @binding(2) var b:texture_3d<f32>;
@@ -4731,6 +5193,14 @@ fn init(@builtin(global_invocation_id) id:vec3u){
     let k=.5/(c.w*c.w);
     u+=flow.w*exp(-k*dot(v,v))*((1.-dot(rad,rad)*k)*d+along*k*rad);
     sd=max(sd,1.44*c.w-length(warped-c.xyz));
+ }
+ // Bias the initial velocity with a divergence-free directional impulse.
+ let jet=vec3f(param.v[36].xw,0.);
+ if(dot(jet,jet)>.5){
+    let along=dot(x,jet);let rad=x-along*jet;
+    let k=.5/(.32*.32);
+    let kick=exp(-k*dot(x,x))*((1.-k*dot(rad,rad))*jet+k*along*rad);
+    u=.60*u+1.25*kick;
  }
  let m=smoothstep(-.018,.028,sd)*clamp(.83+.50*ns.w*param.v[2].y,.035,1.7)*param.v[1].x;
  let turb=fbm(x*freq+6.).xyz*.19*param.v[1].z*(1.-smoothstep(.34,.70,length(x)));
@@ -4832,7 +5302,15 @@ fn carry(uv:vec3f)->vec3f{
  let wave=.0085*(sin(phase)+.32*sin(s*16.-phase*.9))*param.v[1].z;
  let drift=param.v[3].xy*.0055;
  let swirl=vec3f((wave+off*(.022-.039*q*q)+x.z*.046*sin(phase*.65))*across,-.004*sin(phase)-off*.046*cos(phase*.65));
- let u=vec3f(axis*param.v[12].w,0.)+swirl;
+ // Steer only the inlet. Farther along, the existing puff guide takes over.
+ let jet=param.v[36].xw;
+ var direction=axis;
+ if(dot(jet,jet)>.5){
+    let radius=clamp(.44*span,.18,.42);
+    let amount=1.-smoothstep(.10*radius,radius,length(rel));
+    direction=mix(axis,jet,amount);
+ }
+ let u=vec3f(direction*param.v[12].w,0.)+swirl;
  return (mix(vec3f(axis*.0033,0.),u,neck)+vec3f(drift,0.))*n()/DOMAIN;
 }
 fn initialEddy(x:vec3f)->vec4f{
@@ -4852,7 +5330,9 @@ fn emit(x:vec3f,vel0:vec3f,d:f32)->vec4f{
  let freq=1./param.v[2].x;
  let time=frame*param.v[3].w;
  let irr=param.v[2].y;
- let rawV=x-source; let v=rawV-axis*clamp(dot(rawV,axis),0.,param.v[12].w*.7);
+ let jet=param.v[36].xw;
+ let inlet=select(axis,vec3f(jet,0.),dot(jet,jet)>.5);
+ let rawV=x-source; let v=rawV-inlet*clamp(dot(rawV,inlet),0.,param.v[12].w*.7);
  if(frame<=sourceTime && dot(v,v)<.4){
     let rnd=noise(v*(18.*freq)-vec3f(0.,.26*time,0.));
     let rad=vec3f(width,tall,sqrt(width*tall));
@@ -4989,6 +5469,24 @@ fn readPixel(p:vec2i)->vec4f{
  let k=clamp(p,vec2i(0),vec2i(511));
  return color[k.x+k.y*512];
 }
+// Map perceptual brightness after grading, then multiply the lifetime tint.
+fn lookColor(inputColor:vec3f)->vec3f {
+ let count=i32(param.v[39].x);
+ var c=inputColor;
+ if(count>0){
+    let y=dot(c,vec3f(.2126,.7152,.0722));
+    var a=param.v[40];
+    var mapped=a.rgb;
+    for(var k=1;k<count;k++){
+       let b=param.v[40+k];
+       mapped=mix(a.rgb,b.rgb,clamp((y-a.w)/(b.w-a.w),0.,1.));
+       if(y<=b.w){break;}
+       a=b;
+    }
+    c=mix(c,mapped,param.v[39].y);
+ }
+ return c*param.v[38].rgb;
+}
 // Stratify four thresholds per 2x2 block. Keep them fixed across frames,
 // and share the threshold between alpha and the linear mask channels.
 fn roundingNoise(p:vec2u)->f32{
@@ -5026,13 +5524,13 @@ fn finish(@builtin(global_invocation_id) id:vec3u){
  if(sum.w>.000001){light=sum.xyz/sum.w;}
  let v=pow(linearToSrgb(light),vec3f(param.v[10].y));
  // Graded color drives texture channels. Mask math and EXR gains are linear.
- let coverage=clamp(sum.w/f32(block*block),0.,1.);
- let c=clamp(v,vec3f(0.),vec3f(1.));
+ let coverage=clamp(sum.w/f32(block*block),0.,1.)*param.v[38].a;
+ let c=lookColor(clamp(v,vec3f(0.),vec3f(1.)));
  let rgb=select(pow((c+.055)/1.055,vec3f(2.4)),c/12.92,c<=vec3f(.04045));
  let lum=dot(rgb,vec3f(.2126,.7152,.0722));
- var masks=vec3f(0.);
- for(var j=0;j<3;j++){
-    let par=param.v[32+j];let kind=i32(par.x);
+ var masks=vec4f(0.);
+ for(var j=0;j<4;j++){
+    let par=param.v[select(32+j,37,j==3)];let kind=i32(par.x);
     var value=lum;
     if(kind==0){value=coverage;}
     if(kind==3){value=1.-lum;}
@@ -5045,14 +5543,14 @@ fn finish(@builtin(global_invocation_id) id:vec3u){
     if(kind==4){a*=min(1.,coverage*255.);}
     masks[j]=a;
  }
- let hdr=masks*param.v[35].xyz;
+ let hdr=masks.xyz*param.v[35].xyz;
  let p=id.x+id.y*nOut;let plane=nOut*nOut;
  var jitter=0.;
  if(dither>0. && coverage>0.){
     jitter=roundingNoise(id.xy)*dither*(1.-smoothstep(.015,.08,coverage));
  }
  pixels[p]=pack4x8unorm(vec4f(c,coverage+jitter));
- pixels[plane+p]=pack4x8unorm(vec4f(masks+jitter,1.));
+ pixels[plane+p]=pack4x8unorm(masks+jitter);
  pixels[2u*plane+2u*p]=pack2x16float(hdr.xy);
  pixels[2u*plane+2u*p+1u]=pack2x16float(vec2f(hdr.z,0.));
 }
