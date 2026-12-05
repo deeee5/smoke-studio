@@ -45,9 +45,9 @@
   "fade": 24,
   "decay": 100,
   "breakup": 100,
-  "densityFade": 100,
+  "densityFade": 92,
   "opacity": 100,
-  "az": 75,
+  "az": -85,
   "elev": 31,
   "key": 170,
   "ambient": 100,
@@ -62,7 +62,7 @@
   "sharp": 0,
   "grain": 0,
   "life": {
-    "enabled": true,
+    "enabled": false,
     "full": false,
     "stops": [
       {
@@ -127,7 +127,7 @@
       "gain": 1
     },
     {
-      "kind": 2,
+      "kind": 3,
       "black": 19,
       "white": 81,
       "power": 145,
@@ -141,5 +141,5 @@
       "gain": 1
     }
   ],
-  "look": "custom"
+  "look": "ice"
 }
