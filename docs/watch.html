@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src 'self' file:; img-src 'self' file:; base-uri 'none'; form-action 'none'; script-src 'sha256-MH5b82z13HWN12AtarS01zcTk/MxrJSqt6WmFNGjyw0='; style-src 'sha256-+BikvL+Hm4KDF7pSw1B4p5LJLrHAbcbu2vMjeMB0YyY='"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Smoke Studio　紹介動画と台本</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#eef3f5;background:#11191d;font-family:system-ui,Meiryo,sans-serif;line-height:1.65}
+main{max-width:1620px;margin:auto;display:grid;grid-template-columns:1.4fr 1fr;gap:5%;padding:36px 4%}
+section{position:sticky;top:30px;align-self:start}small,time{color:#80e3c1;font-weight:600;letter-spacing:.07em}
+h1{font-size:clamp(21px,2.5vw,39px);margin:8px 0 18px}h2{font-size:22px;margin:0}video{width:100%;display:block;aspect-ratio:16/9;background:#06090c;border-radius:12px}p{margin:12px 0 20px;color:#b9c9d1}
+button{width:100%;text-align:left;background:none;color:inherit;font:inherit;border:0;border-top:1px solid #314048;display:grid;grid-template-columns:60px 1fr;cursor:pointer;gap:0 8px;padding:14px 12px}
+button:hover,button[aria-current=true]{background:#1c3133}button:focus-visible{outline:2px solid #80e3c1}button span{grid-column:2;color:#b7c7cf;font-size:14px;margin-top:3px}time{font:16px/1.65 Consolas,monospace}
+@media(max-width:780px){main{display:block;padding:15px}section{top:0;z-index:1;background:#11191d;padding:8px 0}section p,section small{display:none}video{max-height:35vh}h1{margin:0 0 6px}}
+</style></head><body><main><section><small>SMOKE STUDIO　/　紹介動画　1分28秒</small><h1>白煙から、爆発の煙まで。</h1>
+<video controls preload="metadata" src="guide.mp4?v=3" poster="cover.png"></video>
+<p>ゲームに使う煙を、ブラウザーで手早く作る。ひとつの白煙をもとに、色づけから消え方、テクスチャの書き出しまでを追います。</p></section>
+<aside><h2>台本</h2><p>各カットを選ぶと、その場面から再生します。</p>
+<button data-from="0" data-to="4"><time>0:00</time><strong>白煙から、爆発の煙まで。</strong><span>立ち上がる白煙が、同じ形のまま金と赤に染まる。</span></button>
+<button data-from="4" data-to="7"><time>0:04</time><strong>ブラウザーですぐに作れる。インストール不要。</strong><span>実際の編集画面に引いて、煙と設定の位置関係を見せる。</span></button>
+<button data-from="7" data-to="12"><time>0:07</time><strong>立ちのぼる煙。／一気に広がる煙。</strong><span>タイプを切り替え、渦を巻いて広がる煙を選ぶ。</span></button>
+<button data-from="12" data-to="18"><time>0:12</time><strong>白煙を、爆発の煙に。</strong><span>同じコマを止めたまま、グラデーションマップの適用量を0％から100％へ。</span></button>
+<button data-from="18" data-to="22"><time>0:18</time><strong>明るい部分を、もう少し広く。</strong><span>色の境目をドラッグし、明るい部分の広さを変える。</span></button>
+<button data-from="22" data-to="26"><time>0:22</time><strong>光の向きで、渦が際立つ。</strong><span>ライトの水平角を動かす。形を固定して、光と影の変化を見せる。</span></button>
+<button data-from="26" data-to="31"><time>0:26</time><strong>時間に沿って、色と透明度を変える。</strong><span>Color over Lifetimeの色と不透明度を設定し、色が深まりながら薄れていく煙を再生する。</span></button>
+<button data-from="31" data-to="34"><time>0:31</time><strong>フェードの長さも、タイミングも。</strong><span>消え始めと終わりのフレームを調整する。</span></button>
+<button data-from="34" data-to="39"><time>0:34</time><strong>さっと消える。／余韻を残す。</strong><span>同じ動きを同じ速さで並べ、フェードの違いを見せる。</span></button>
+<button data-from="39" data-to="43"><time>0:39</time><strong>仕上がりとRGBをひと目で比較。</strong><span>同じコマの合成とRGBをワイプで切り替える。</span></button>
+<button data-from="43" data-to="47"><time>0:43</time><strong>濃さも、光も、別々のマスクに。</strong><span>分割表示でAにハイライトを割り当てる。Rには不透明度を残す。</span></button>
+<button data-from="47" data-to="51"><time>0:47</time><strong>使いたい動きだけ切り出す。</strong><span>タイムライン上で出力の終点を動かす。</span></button>
+<button data-from="51" data-to="56"><time>0:51</time><strong>64コマを、1枚の透過PNGに。</strong><span>4×4から8×8に変更し、合成の透過PNGを書き出す。</span></button>
+<button data-from="56" data-to="60"><time>0:56</time><strong>透過PNG　4096 × 4096 px</strong><span>ファイルから読み戻した64コマをシートと並べて再生する。</span></button>
+<button data-from="60" data-to="66"><time>1:00</time><strong>4つのマスクは、別のRGBA PNGに。</strong><span>形式を変更してもう一度書き出す。透過PNGとRGBA PNGを同期再生し、後者は各チャンネルを分けて表示。</span></button>
+<button data-from="66" data-to="82"><time>1:06</time><strong>12作例</strong><span>形や色の異なる煙を3つずつ、4組に分けて再生する。</span></button>
+<button data-from="82" data-to="88"><time>1:22</time><strong>Smoke Studio　日本語 / English</strong><span>作例一覧に重ねてツール名、URL、対応言語を示す。</span></button>
+</aside></main><script>
+const v=document.querySelector('video'),cuts=[...document.querySelectorAll('button')];
+for(const b of cuts)b.onclick=()=>{v.currentTime=Number(b.dataset.from);v.play()};
+v.ontimeupdate=()=>{for(const b of cuts)b.setAttribute('aria-current',v.currentTime>=Number(b.dataset.from)&&v.currentTime<Number(b.dataset.to))};
+</script></body></html>

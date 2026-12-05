@@ -1,0 +1,160 @@
+{
+  "version": 4,
+  "plume": 0,
+  "form": 0,
+  "point0": null,
+  "point1": null,
+  "point2": null,
+  "point3": null,
+  "point4": null,
+  "point5": null,
+  "point6": null,
+  "point7": null,
+  "tile": 512,
+  "fps": 25,
+  "grid": 160,
+  "seed": 48,
+  "kind": 0,
+  "keyColor": "#ffffff",
+  "fillColor": "#ffffff",
+  "originX": 50,
+  "originY": 6,
+  "wide": 5,
+  "tall": 5,
+  "duration": 34,
+  "bloomX": 50,
+  "bloomY": 63,
+  "count": 4,
+  "ball": 110,
+  "spread": 108,
+  "open": 100,
+  "mass": 100,
+  "impulse": 125,
+  "jetAngle": 0,
+  "lift": 100,
+  "spin": 146,
+  "windX": 0,
+  "windY": 0,
+  "turb": 118,
+  "noiseSize": 100,
+  "oct": 4,
+  "distort": 80,
+  "evolve": 100,
+  "speed": 100,
+  "size": 100,
+  "fade": 24,
+  "decay": 100,
+  "breakup": 100,
+  "densityFade": 80,
+  "opacity": 100,
+  "az": -56,
+  "elev": 50,
+  "key": 100,
+  "ambient": 100,
+  "rim": 100,
+  "shadow": 110,
+  "depth": 100,
+  "detail": 95,
+  "fine": 100,
+  "exposure": 0,
+  "contrast": 154,
+  "gamma": 100,
+  "sharp": 34,
+  "grain": 0,
+  "life": {
+    "enabled": true,
+    "stops": [
+      {
+        "at": 0,
+        "color": "#ffffff",
+        "opacity": 100
+      },
+      {
+        "at": 21,
+        "color": "#ffffff",
+        "opacity": 100
+      },
+      {
+        "at": 54,
+        "color": "#d66587",
+        "opacity": 76
+      },
+      {
+        "at": 100,
+        "color": "#554a76",
+        "opacity": 48
+      }
+    ],
+    "full": true
+  },
+  "palette": {
+    "enabled": true,
+    "stops": [
+      {
+        "at": 0,
+        "color": "#120d28",
+        "opacity": 100
+      },
+      {
+        "at": 38,
+        "color": "#962031",
+        "opacity": 100
+      },
+      {
+        "at": 64,
+        "color": "#ff7139",
+        "opacity": 100
+      },
+      {
+        "at": 100,
+        "color": "#fff0a8",
+        "opacity": 100
+      }
+    ],
+    "mix": 100
+  },
+  "type": "curl",
+  "seq": 72,
+  "jetEnabled": false,
+  "fadeOut": true,
+  "fadeEnd": 60,
+  "fadeStart": 28,
+  "from": 1,
+  "to": 60,
+  "frames": 64,
+  "initial": 0,
+  "tail": 0,
+  "zoom": 100,
+  "format": "rgba",
+  "ch": [
+    {
+      "kind": 0,
+      "black": 0,
+      "white": 100,
+      "power": 100,
+      "gain": 1
+    },
+    {
+      "kind": 1,
+      "black": 0,
+      "white": 100,
+      "power": 100,
+      "gain": 1
+    },
+    {
+      "kind": 3,
+      "black": 19,
+      "white": 81,
+      "power": 145,
+      "gain": 6
+    },
+    {
+      "kind": 2,
+      "black": 12,
+      "white": 100,
+      "power": 100,
+      "gain": 1
+    }
+  ],
+  "look": "custom"
+}
