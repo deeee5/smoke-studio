@@ -22,7 +22,7 @@ https://github.com/user-attachments/assets/72f965b8-d135-4376-bc08-f40e4e8a4154
 
 ### 2. 使う区間とコマ数を決める
 
-タイムライン右下の数値に **16〜192** を入力するか、矢印で **64・72・96** を選んで計算する長さを決めます。緑の両端か **開始・終了** の数値で切り出す範囲を決め、白いつまみで煙の動きを確認します。**リセット** で全区間に戻ります。**出力フレーム** は2〜64コマで、2×2・3×3・4×4・8×8のボタンも使えます。
+タイムライン右下の数値に **16〜192** を入力するか、矢印で **64・72・96** を選んで計算する長さを決めます。緑の両端か **出力範囲** の **開始・終了** の数値で切り出す範囲を決め、白いつまみで煙の動きを確認します。終了の右の **リセット** は出力範囲だけを全区間に戻します。**出力フレーム数** は2〜64コマで、2×2・3×3・4×4・8×8のボタンも使えます。
 
 **160フレームのうち先頭64コマを使う例**　総フレームを160、開始を1、終了を64、出力を8×8にします。終了を160にすると、全区間から64コマを等間隔に取り出します。
 
@@ -32,7 +32,7 @@ https://github.com/user-attachments/assets/72f965b8-d135-4376-bc08-f40e4e8a4154
 
 ### 3. プレビューと書き出し
 
-右下で **カラー＋α PNG** と **512 × 512 px** を選び、左上の **シート** で並びを確認します。右下の **書き出し** で保存します。64コマなら **8列 × 8行、4096 × 4096 px** です。コマは左上から右へ並び、行末で次の行に進みます。調整を続けたいときは **設定を保存** でJSONを残せます。
+右下で **カラー＋α PNG** と **512 × 512 px** を選び、左上の **シート** で並びを確認します。上部の **カラー＋α** はルックを反映した煙の色と透明度、**RGBA** は編集したマスクの合成です。タブや発生源を変えても選択中のビューを維持します。**分割** では4チャンネルのシートを同時に確認できます。保存する内容は右下の形式で決まります。**書き出し** で保存します。64コマなら **8列 × 8行、4096 × 4096 px** です。コマは左上から右へ並び、行末で次の行に進みます。調整を続けたいときは **設定を保存** でJSONを残せます。
 
 ![8列×8行のシートと、右下の書き出し設定](docs/sheet.png)
 
@@ -77,8 +77,8 @@ https://github.com/user-attachments/assets/72f965b8-d135-4376-bc08-f40e4e8a4154
 
 1. Open [Smoke Studio in English](https://deeee5.github.io/smoke-studio/?lang=en). Use the language menu in the top right to switch at any time.
 2. Choose a smoke type and look under **Settings → Basics**. For a rising plume, use **Place** to move the emitter and puff center.
-3. Use the timeline below the viewer. To export the first 64 frames of a 160-frame simulation, set the number at the bottom right to 160, **Start** to 1, **End** to 64 and **Output frames** to 8×8. Drag the white playhead to inspect the smoke. Type 16–192 frames or choose 64, 72, or 96 from the dropdown. Under **Settings → Expansion & fade**, set the fade end frame or disable **Fade out** to let your game handle the fade. Longer simulations use more GPU memory.
-4. Select **Sheet** above the viewer to preview the texture, then choose **Export**. At 64 frames of 512 × 512 px, the sheet is 4096 × 4096 px. Choose PNG, TIFF, TGA, or OpenEXR.
+3. Use the timeline below the viewer. To export the first 64 frames of a 160-frame simulation, set the number at the bottom right to 160, **Start** to 1, **End** to 64 and **Output frame count** to 8×8. Drag the white playhead to inspect the smoke. Type 16–192 frames or choose 64, 72, or 96 from the dropdown. Under **Settings → Expansion & fade**, set the fade end frame or disable **Fade out** to let your game handle the fade. Longer simulations use more GPU memory.
+4. Select **Sheet** above the viewer to preview the texture, then choose **Export**. **Color + α** shows smoke color and opacity. **RGBA** composites the assigned masks. Tabs and emitters keep your selected view. **Split** shows all four channel sheets. The export format determines what is saved. At 64 frames of 512 × 512 px, the sheet is 4096 × 4096 px. Choose PNG, TIFF, TGA, or OpenEXR.
 
 Use **Burst (once)** or **Inflow (continuous)** in Settings. Enable **Jet angle** to steer the smoke independently of wind. Adjust **Lighting** or **Color ramps** under Look. Gradient map colors shadows and highlights. Color over Lifetime multiplies color and opacity over the selected range or full simulation. In **RGBA**, assign all four masks. RGBA mask PNG, TIFF and TGA store all four. RGB masks and EXR omit A without changing the saved settings.
 

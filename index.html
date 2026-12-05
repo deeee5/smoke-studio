@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jDw7SV6RAwJNDWunik8qGI8jyy/blFKXMBeJR2OEvA8='; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DAXzAB0hSLUHXDXjlqMQ9HzaWfzLEE7H+DWv0b6e+lM='; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smoke Studio | Smoke VFX Texture Simulator</title>
 <meta name="description" content="WebGPUで3Dの煙を作り、ゲーム用の透過テクスチャシートとRGBマスクを書き出すツールです。">
@@ -251,12 +251,24 @@ aside {
   bottom: -1px;
   transform: rotate(-90deg);
 }
-#selection {
+#selection:not([hidden]) {
   position: absolute;
-  width: 12.5%;
-  height: 12.5%;
-  border: 2px solid var(--mint);
+  inset: 0;
+  display: grid;
   pointer-events: none;
+}
+body[data-view='split'] #selection { grid-template: 1fr 1fr / 1fr 1fr; }
+body:not([data-view='split']) #selection span ~ span { display: none; }
+#selection span { position: relative; }
+#selection span::after {
+  content: '';
+  position: absolute;
+  box-sizing: border-box;
+  width: var(--tile-w);
+  height: var(--tile-h);
+  left: var(--tile-x);
+  top: var(--tile-y);
+  border: 2px solid var(--mint);
 }
 #busy,
 #toast {
@@ -1887,8 +1899,8 @@ html[lang="en"] #time .adjustment label {
 /* Keep the editable frames together. Playback readouts use two short lines. */
 .deck .transport {
   display: grid;
-  grid-template-areas: 'play position timing fields reset tiles keys';
-  grid-template-columns: auto auto auto 1fr auto auto auto;
+  grid-template-areas: 'play position timing output keys';
+  grid-template-columns: auto auto auto 1fr auto;
   gap: 6px 9px;
   align-items: center;
 }
@@ -1908,72 +1920,81 @@ html[lang="en"] #time .adjustment label {
 .timing .fps { font-size: 12px; padding: 1px 4px; margin: 0; }
 .timing #length { display: block; font-size: 11px; }
 .transport .legend { grid-area: keys; justify-items: start; font-size: 11px; }
-.transport #resetRange { grid-area: reset; }
-.transport .timelineFields {
-  grid-area: fields;
+.outputControls {
+  grid-area: output;
   display: flex;
-  flex-wrap: nowrap;
+  align-items: center;
+  justify-self: center;
+  gap: clamp(10px, 2cqi, 24px);
+}
+.outputGroup {
+  display: grid;
+  row-gap: 4px;
+}
+.outputGroup + .outputGroup {
+  border-left: 1px solid var(--line);
+  padding-left: clamp(10px, 2cqi, 24px);
+}
+.outputHeading {
+  display: flex;
+  align-items: center;
   gap: 5px;
-  justify-content: space-evenly;
-}
-.timelineFields label {
-  display: flex;
-  white-space: nowrap;
-  gap: 4px;
+  color: #dfe9ee;
   font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
 }
-.timelineFields input[type=number] {
+.outputHeading i, .outputHeading svg { width: 15px; height: 15px; color: var(--mint); }
+.outputGroup .pair, .transport .outCount {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+}
+.outputGroup .pair label { white-space: nowrap; gap: 4px; font-size: 12px; }
+.outputGroup input[type=number], .outputGroup #countNum {
   width: 41px;
   padding: 4px 1px;
   font-size: 14px;
   height: 28px;
   margin: 0;
 }
-.transport .outCount {
-  display: flex;
-  grid-area: tiles;
-  gap: 3px;
-  margin: 0;
-}
-.transport .outCount button { min-width: 31px; padding: 0 3px; height: 28px; font-size: 12px; }
-#hdrNote { position: absolute; bottom: 6px; left: 10px; padding: 4px 8px; background: #131a20da; border-radius: 5px; font-size: 12px; color: var(--peach); pointer-events: none; }
-@container (max-width: 885px) {
-  .deck .transport { column-gap: 6px; }
-  .timelineFields label { flex-direction: column; gap: 2px; }
-  .timelineFields input[type=number] { height: 24px; }
-}
-@container (max-width: 825px) {
-  .deck .transport { grid-template-columns: auto auto auto 1fr auto auto; grid-template-areas: 'play position timing fields reset tiles'; }
+.transport .outCount { gap: 4px; }
+.transport .outCount button { min-width: 34px; padding: 0 4px; height: 28px; font-size: 12px; }
+@container (max-width: 865px) {
+  .deck .transport {
+    grid-template-areas: 'play position timing output';
+    grid-template-columns: auto auto auto 1fr;
+    column-gap: 6px;
+  }
   .transport .legend { display: none; }
 }
-@container (min-width: 700px) and (max-width: 745px) {
-  .deck .transport { column-gap: 4px; }
-  .transport .controls button { width: 25px; }
-  .transport #toggle { width: 32px; }
-  .transport .outCount button { min-width: 29px; }
+@container (max-width: 775px) {
+  .transport .controls button { width: 26px; }
+  .transport #toggle { width: 34px; }
+  .outputControls { gap: 8px; }
+  .outputGroup + .outputGroup { padding-left: 8px; }
+  .outputGroup .pair { gap: 5px; }
+  .transport .outCount button { min-width: 30px; padding-inline: 2px; }
 }
 @container (max-width: 699px) {
   .deck .transport {
-    grid-template-areas: 'play play fields fields fields' 'position timing keys reset tiles';
-    grid-template-columns: auto auto 1fr auto auto;
-    column-gap: 7px;
+    grid-template-areas: 'play position timing keys' 'output output output output';
+    grid-template-columns: auto auto auto 1fr;
   }
-  .transport .legend { display: grid; margin-left: 5px; }
+  .transport .legend { display: grid; }
 }
-@container (max-width: 460px) {
+@container (max-width: 415px) {
   .transport .legend { display: none; }
-  .transport .controls button { width: 26px; }
-  .transport #toggle { width: 33px; }
-  .timelineFields label { font-size: 11px; }
-  .timelineFields input[type=number] { width: 35px; }
+  .outputControls { flex-direction: column; align-items: stretch; width: 100%; }
+  .outputGroup + .outputGroup { border-left: 0; padding-left: 0; }
+  .outputGroup { grid-template-columns: 1fr auto; align-items: center; column-gap: 5px; }
+  .outputGroup input[type=number], .outputGroup #countNum { width: 35px; }
 }
-@container (max-width: 385px) {
-  .deck .transport {
-    grid-template-areas: 'play position timing' 'fields fields fields' 'tiles tiles reset';
-    grid-template-columns: 1fr auto auto;
-  }
-  .transport .timelineFields { justify-content: space-between; }
+@container (max-width: 300px) {
+  .outputGroup { grid-template-columns: 1fr; }
 }
+#hdrNote { position: absolute; bottom: 6px; left: 10px; padding: 4px 8px; background: #131a20da; border-radius: 5px; font-size: 12px; color: var(--peach); pointer-events: none; }
 #emitter #plume { width: min(205px, 69%); }
 .jetToggle { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
 .jetToggle input { margin: 0; accent-color: var(--mint); }
@@ -2080,14 +2101,14 @@ html[lang="en"] #time .adjustment label {
 <div class="mode" role="group" aria-label="表示">
 <button id="oneBtn" aria-pressed="true"><i data-icon="film"></i>アニメーション</button>
 <button id="manyBtn" aria-pressed="false"><i data-icon="gridIcon"></i>シート</button></div>
-<button type="button" id="editBtn" aria-pressed="false" title="発生源と塊の位置を動かす"><i data-icon="moveIcon"></i>配置</button><div id="views" role="group" aria-label="チャンネル表示"><button data-view="smoke" title="通常の煙">煙</button><button data-view="rgb" title="倍率を掛ける前のRGBマスク">RGB</button><button data-view="rgba" title="RGBマスクをAで合成">RGBA</button><button data-view="R" data-key="R" title="Rマスク">R</button><button data-view="G" data-key="G" title="Gマスク">G</button><button data-view="B" data-key="B" title="Bマスク">B</button><button data-view="A" data-key="A" title="Aマスク">A</button><button data-view="glow" title="Rをα、Gを陰影、Bを発光に使用">発光</button><button data-view="split" title="R・G・B・Aを一度に表示">分割</button></div><div class="swatches" role="group" aria-label="プレビュー背景">
+<button type="button" id="editBtn" aria-pressed="false" title="発生源と塊の位置を動かす"><i data-icon="moveIcon"></i>配置</button><div id="views" role="group" aria-label="チャンネル表示"><button data-view="smoke" title="ルックを反映した煙の色と透明度">カラー＋α</button><button data-view="rgb" title="RGBマスク（EXRでは倍率を反映して表示）">RGB</button><button data-view="rgba" title="RGBマスクをAで合成">RGBA</button><button data-view="R" data-key="R" title="Rマスク">R</button><button data-view="G" data-key="G" title="Gマスク">G</button><button data-view="B" data-key="B" title="Bマスク">B</button><button data-view="A" data-key="A" title="Aマスク">A</button><button data-view="glow" title="Rをα、Gを陰影、Bを発光に使用">発光</button><button data-view="split" title="R・G・B・Aを一度に表示">分割</button></div><div class="swatches" role="group" aria-label="プレビュー背景">
 <span>背景</span><button data-bg="0" aria-label="暗色" title="暗色" aria-pressed="true"></button>
 <button data-bg="1" aria-label="明色" title="明色" aria-pressed="false"></button>
 <button data-bg="2" aria-label="市松模様" title="市松模様" aria-pressed="false"></button>
 </div></div>
 <div id="stage"><div id="screen">
 <canvas width="512" height="512" id="art" aria-label="煙のプレビュー"></canvas>
-<div id="keys" aria-hidden="true"><span data-key="R">R</span><span data-key="G">G</span><span data-key="B">B</span><span data-key="A">A</span></div><div id="handles" hidden><svg viewBox="0 0 100 100"><path id="route"/><path id="forks"/></svg></div><div id="selection" hidden></div>
+<div id="keys" aria-hidden="true"><span data-key="R">R</span><span data-key="G">G</span><span data-key="B">B</span><span data-key="A">A</span></div><div id="handles" hidden><svg viewBox="0 0 100 100"><path id="route"/><path id="forks"/></svg></div><div id="selection" hidden aria-hidden="true"><span></span><span></span><span></span><span></span></div>
 <b></b><b></b><b></b><b></b>
 </div><span id="hdrNote" hidden>HDR表示を調整</span><output id="pix" hidden></output><div id="busy" role="status">煙を読み込み中…</div></div>
 <div class="deck">
@@ -2101,17 +2122,26 @@ html[lang="en"] #time .adjustment label {
 <div class="position"><div class="counter"><strong id="num">21</strong> / <span id="total">64</span></div><span id="sourcePosition" title="現在の再生フレーム" aria-label="現在の再生フレーム"></span></div>
 <div class="timing"><label class="fps"><input id="fps" aria-label="再生速度 fps" type="number" min="1" max="60" value="25"> fps</label>
 <span id="length">2.56 秒</span></div>
-<div class="timelineFields pair" role="group" aria-label="再生フレーム">
-     <label for="fromNum">開始 <input id="fromNum" type="number" min="1"></label>
-     <label for="toNum">終了 <input id="toNum" type="number" min="2"></label>
-<label for="countNum">出力フレーム<input type="number" id="countNum" min="2" max="64"></label></div>
-<button id="resetRange" type="button" aria-label="再生フレームをリセット">リセット</button>
-<div class="framePresets outCount">
-     <button type="button" data-frame-count="4">2×2</button>
-     <button type="button" data-frame-count="9">3×3</button>
-     <button type="button" data-frame-count="16">4×4</button>
-     <button type="button" data-frame-count="64">8×8</button>
-   </div>
+<div class="outputControls">
+  <div class="outputGroup" role="group" aria-labelledby="rangeHeading">
+    <span id="rangeHeading" class="outputHeading" title="元のアニメーションから書き出す区間"><i data-icon="clipIcon" aria-hidden="true"></i>出力範囲</span>
+    <div class="pair">
+      <label for="fromNum">開始 <input id="fromNum" type="number" min="1"></label>
+      <label for="toNum">終了 <input id="toNum" type="number" min="2"></label>
+      <button id="resetRange" type="button" title="出力範囲を全区間に戻す" aria-label="出力範囲を全区間に戻す">リセット</button>
+    </div>
+  </div>
+  <div class="outputGroup" role="group" aria-labelledby="countHeading">
+    <label id="countHeading" class="outputHeading" for="countNum" title="シートに並べるコマ数"><i data-icon="gridIcon" aria-hidden="true"></i>出力フレーム数</label>
+    <div class="framePresets outCount">
+      <input type="number" id="countNum" min="2" max="64">
+      <button type="button" data-frame-count="4">2×2</button>
+      <button type="button" data-frame-count="9">3×3</button>
+      <button type="button" data-frame-count="16">4×4</button>
+      <button type="button" data-frame-count="64">8×8</button>
+    </div>
+  </div>
+</div>
 <div class="legend"><span>大きさ</span><span>不透明度</span></div>
 </div>
 <div id="timeline">
@@ -2120,8 +2150,8 @@ html[lang="en"] #time .adjustment label {
 <path id="lines"/><path id="fill"/><path id="growth"/><path id="opacityCurve"/>
 </svg>
 <div class="rail"></div>
-       <input id="from" aria-label="開始コマ" type="range" min="1">
-       <input id="to" aria-label="終了コマ" type="range" min="1">
+       <input id="from" aria-label="出力開始フレーム" type="range" min="1">
+       <input id="to" aria-label="出力終了フレーム" type="range" min="1">
        <input id="sourceSeek" type="range" min="1" max="72" step="1" aria-label="現在の再生フレーム">
        <span class="playhead" aria-hidden="true"></span>
      </div>
@@ -2297,8 +2327,8 @@ html[lang="en"] #time .adjustment label {
 <dialog id="help"><h2>使い方</h2>
 <dl>
 <dt>動作環境</dt><dd>端末のGPUをWebGPU経由で使います。CPUに切り替えて煙を計算する機能はありません。<ul><li>NVIDIA GeForce：RTX 3060 Ti（Windows版Edge）で確認済み</li><li>AMD Radeon、Intel Arc・内蔵GPU、Apple GPU：WebGPU対応の構成が必要です。本ツールでの実機確認は未実施です。</li></ul>OS・ドライバー・ブラウザーによって動作が異なります。PC版EdgeまたはChromeでハードウェアアクセラレーションを有効にしてください。内蔵GPUや計算が重い環境では「軽量 96³」から試してください。</dd>
-<dt>煙のタイプとルック</dt><dd>「設定 → 基本」で煙のタイプとルックを選べます。タイプを変えると流れと見た目が切り替わります。ルックだけを変えても流体の計算結果は変わりません。中央から広がる煙の最大サイズと広がる速さは「設定 → 広がり・消え方」で調整します。大きさが100%を超えると端の煙が切れる場合があります。</dd><dt>再生・出力フレーム</dt><dd>タイムライン右下の数値に16〜192を入力するか、横の矢印で64・72・96を選ぶと、計算する長さが変わります。160フレームの先頭64コマを使うには、総フレーム160、開始1、終了64、出力8×8を選びます。総フレームを増やすとGPUメモリ使用量も増えます。初期設定では元の64フレーム目から透明です。範囲バーの白いつまみをドラッグすると範囲を変えずに1フレームずつ確認できます。開始と終了を含む範囲から、出力フレーム数で指定した2〜64枚を等間隔に取り出します。端数の時刻は3Dの密度を補間します。「リセット」で再生範囲を元に戻せます。</dd><dt>初期サイズ</dt><dd>バーストの元の1フレーム目のサイズです。90%なら最大サイズの90%から膨らみます。切り出し位置と区間末のフェードはそのままです。</dd><dt>区間末のフェード</dt><dd>選択区間の後ろ何％を使って透明にするか指定します。0%なら追加のフェードはかかりません。「フェードアウト」をオフにすると、区間末のフェードも含めて透明にする処理を止めます。グラフは元の全区間、秒数は出力区間を示します。</dd><dt>薄い煙から消す</dt><dd>「設定 → 広がり・消え方」で調整します。終盤と切り出し区間の区間末のフェードで、密度の低い部分を先に薄くします。3Dの煙を読み出す位置も少しずらし、縦横にそろった筋を目立ちにくくします。0%にすると従来のフェードになります。以前の設定ファイルは0%で開きます。</dd><dt>RGBAの調整</dt><dd>黒点以下を0、白点以上を1とし、その間にコントラストを適用します。ハイライトは明るい部分を滑らかに抽出します。RGBAマスクは4チャンネルを独立して保存します。RGBマスクとEXRはAを含みません。カラー＋αは煙の色と透明度を保存します。各マスクは倍率を掛ける前の値です。カーソルを重ねると数値を確認できます。「発光」はRをα、Gを陰影、Bを暖色の発光として合成した参考表示です。</dd><dt>ゲームでの使い方</dt><dd>RGB・RGBAマスクとEXRはsRGBをオフにして読み込みます。初期設定のGとBにはすでにαを掛けています。合成例は 背景 × (1 − R) ＋ 煙色 × G ＋ 発光色 × B です。PNG・TIFF・TGAは各チャンネルに指定したHDR倍率をシェーダーで掛けてください。EXRには倍率が含まれます。発光の色は書き込みません。</dd><dt>発生源と放出時間</dt><dd>インフローでは2コマ目から指定コマ数の間、発生源に煙を足します。放出を止めても、すでに出た煙は流れ続けます。幅・縦幅は画面に対する割合です。バーストは中央で1回だけ煙を出します。</dd><dt>位置と塊</dt><dd>「配置」で緑の発生源からオレンジの膨らみへ向かう流れを指定できます。番号をドラッグすると各塊の広がる先が変わります。点はTabで選び、矢印キーでも移動できます。位置は左下を0%とします。ガイドはシートに含まれません。</dd><dt>膨らみ方</dt><dd>塊は推定到達時刻に合わせて密度と渦を加える演出です。風・浮力や点の近さで、位置がずれたり塊が重なったりします。0個にするとこの演出を止めます。画面端の煙は隣のコマにはみ出さないよう薄くします。</dd><dt>流体・ノイズ</dt><dd>密度と速度を3D格子で計算します。自動計算をオフにすると、まとめて調整してから「再計算」を押せます。計算中は中止できます。格子を変えると細部や流れも変わります。長い区間を高精細で再計算すると、GPUメモリを5 GB以上使う場合があります。</dd><dt>噴出角度</dt><dd>「噴出角度」をオンにすると、風向きとは別に発生源での噴き出す向きを調整できます。上が0°、右が90°、左が−90°です。バーストでは初速に方向をつけ、インフローでは発生源の近くで流れを曲げます。膨らむ位置は変わりません。</dd><dt>風とノイズ</dt><dd>風向きは正面から見た向きです。四角の中をドラッグするか、横風と縦風の数値を変更します。風は煙全体を運び、密度と奥行きに応じて流れを変えます。乱流の模様はバリュー、パーリン、リッジ（筋）、ウォーリー（粒）の4種類です。</dd><dt>色の変化</dt><dd>「ルック → 色の変化」でグラデーションマップを使って暗部から明部に色を割り当て、Color over Lifetimeで時間に沿って色と不透明度を掛けます。時間の基準は選択範囲か全フレームです。煙の透明な部分は透明のままです。</dd><dt>時間・ライティング・画質</dt><dd>計算した立体の煙にすぐ反映されます。初期密度を上げると浮力にも影響します。見た目だけ濃くするには「画質」の「煙の濃さ」を上げます。スライダーをダブルクリックするとその値を初期化します。</dd><dt>プレビュー</dt><dd>Spaceで再生・停止、← →でコマ送り。下のグラフをドラッグしても移動できます。緑の線は放出期間（バーストでは拡大率）、オレンジの線は不透明度です。シート表示では、コマをクリックすると拡大します。</dd>
-<dt>シートをプレビュー</dt><dd>左上の「シート」で出力形式に合わせたプレビューを表示します。コマを押すとその位置のアニメーションに戻ります。EXRの明るさは画面表示用に調整します。</dd><dt>書き出し</dt><dd>左上から右へ、行ごとに並べます。割り切れないコマ数の余白は空です。PNG・TIFF・TGAは各チャンネル8ビットで、カラーはストレートα、RGB・RGBAマスクはリニア値です。TIFF・TGAは非圧縮です。EXRには倍率を含む値を非圧縮16ビット浮動小数点で保存します。再生fpsとガイドは含みません。</dd>
+<dt>煙のタイプとルック</dt><dd>「設定 → 基本」で煙のタイプとルックを選べます。タイプを変えると流れと見た目が切り替わります。ルックだけを変えても流体の計算結果は変わりません。中央から広がる煙の最大サイズと広がる速さは「設定 → 広がり・消え方」で調整します。大きさが100%を超えると端の煙が切れる場合があります。</dd><dt>再生・出力フレーム</dt><dd>タイムライン右下の数値に16〜192を入力するか、横の矢印で64・72・96を選ぶと、計算する長さが変わります。160フレームの先頭64コマを使うには、総フレーム160、開始1、終了64、出力8×8を選びます。総フレームを増やすとGPUメモリ使用量も増えます。初期設定では元の64フレーム目から透明です。範囲バーの白いつまみをドラッグすると範囲を変えずに1フレームずつ確認できます。開始と終了を含む範囲から、出力フレーム数で指定した2〜64枚を等間隔に取り出します。端数の時刻は3Dの密度を補間します。「終了」の右の「リセット」で出力範囲だけを全区間に戻せます。</dd><dt>初期サイズ</dt><dd>バーストの元の1フレーム目のサイズです。90%なら最大サイズの90%から膨らみます。切り出し位置と区間末のフェードはそのままです。</dd><dt>区間末のフェード</dt><dd>選択区間の後ろ何％を使って透明にするか指定します。0%なら追加のフェードはかかりません。「フェードアウト」をオフにすると、区間末のフェードも含めて透明にする処理を止めます。グラフは元の全区間、秒数は出力区間を示します。</dd><dt>薄い煙から消す</dt><dd>「設定 → 広がり・消え方」で調整します。終盤と切り出し区間の区間末のフェードで、密度の低い部分を先に薄くします。3Dの煙を読み出す位置も少しずらし、縦横にそろった筋を目立ちにくくします。0%にすると従来のフェードになります。以前の設定ファイルは0%で開きます。</dd><dt>RGBAの調整</dt><dd>黒点以下を0、白点以上を1とし、その間にコントラストを適用します。ハイライトは明るい部分を滑らかに抽出します。RGBAマスクは4チャンネルを独立して保存します。RGBマスクとEXRはAを含みません。カラー＋αは煙の色と透明度を保存します。各マスクは倍率を掛ける前の値です。カーソルを重ねると数値を確認できます。「発光」はRをα、Gを陰影、Bを暖色の発光として合成した参考表示です。</dd><dt>ゲームでの使い方</dt><dd>RGB・RGBAマスクとEXRはsRGBをオフにして読み込みます。初期設定のGとBにはすでにαを掛けています。合成例は 背景 × (1 − R) ＋ 煙色 × G ＋ 発光色 × B です。PNG・TIFF・TGAは各チャンネルに指定したHDR倍率をシェーダーで掛けてください。EXRには倍率が含まれます。発光の色は書き込みません。</dd><dt>発生源と放出時間</dt><dd>インフローでは2コマ目から指定コマ数の間、発生源に煙を足します。放出を止めても、すでに出た煙は流れ続けます。幅・縦幅は画面に対する割合です。バーストは中央で1回だけ煙を出します。</dd><dt>位置と塊</dt><dd>「配置」で緑の発生源からオレンジの膨らみへ向かう流れを指定できます。番号をドラッグすると各塊の広がる先が変わります。点はTabで選び、矢印キーでも移動できます。位置は左下を0%とします。ガイドはシートに含まれません。</dd><dt>膨らみ方</dt><dd>塊は推定到達時刻に合わせて密度と渦を加える演出です。風・浮力や点の近さで、位置がずれたり塊が重なったりします。0個にするとこの演出を止めます。画面端の煙は隣のコマにはみ出さないよう薄くします。</dd><dt>流体・ノイズ</dt><dd>密度と速度を3D格子で計算します。自動計算をオフにすると、まとめて調整してから「再計算」を押せます。計算中は中止できます。格子を変えると細部や流れも変わります。長い区間を高精細で再計算すると、GPUメモリを5 GB以上使う場合があります。</dd><dt>噴出角度</dt><dd>「噴出角度」をオンにすると、風向きとは別に発生源での噴き出す向きを調整できます。上が0°、右が90°、左が−90°です。バーストでは初速に方向をつけ、インフローでは発生源の近くで流れを曲げます。膨らむ位置は変わりません。</dd><dt>風とノイズ</dt><dd>風向きは正面から見た向きです。四角の中をドラッグするか、横風と縦風の数値を変更します。風は煙全体を運び、密度と奥行きに応じて流れを変えます。乱流の模様はバリュー、パーリン、リッジ（筋）、ウォーリー（粒）の4種類です。</dd><dt>色の変化</dt><dd>「ルック → 色の変化」でグラデーションマップを使って暗部から明部に色を割り当て、Color over Lifetimeで時間に沿って色と不透明度を掛けます。時間の基準は選択範囲か全フレームです。煙の透明な部分は透明のままです。</dd><dt>時間・ライティング・画質</dt><dd>計算した立体の煙にすぐ反映されます。初期密度を上げると浮力にも影響します。見た目だけ濃くするには「画質」の「煙の濃さ」を上げます。スライダーをダブルクリックするとその値を初期化します。</dd><dt>プレビュー</dt><dd>Spaceで再生・停止、← →でコマ送り。下のグラフをドラッグしても移動できます。緑の線は放出期間（バーストでは拡大率）、オレンジの線は不透明度です。シート表示では、コマをクリックすると拡大します。</dd>
+<dt>シートをプレビュー</dt><dd>「カラー＋α」ではルックを反映した色と透明度を確認できます。「シート」に切り替えても選んだビューは変わりません。保存するチャンネルは右下の書き出し形式で決まります。コマを押すとその位置のアニメーションに戻ります。EXRの明るさは画面表示用に調整します。</dd><dt>書き出し</dt><dd>左上から右へ、行ごとに並べます。割り切れないコマ数の余白は空です。PNG・TIFF・TGAは各チャンネル8ビットで、カラーはストレートα、RGB・RGBAマスクはリニア値です。TIFF・TGAは非圧縮です。EXRには倍率を含む値を非圧縮16ビット浮動小数点で保存します。再生fpsとガイドは含みません。</dd>
 <dt>設定を残す</dt><dd>設定をJSONで保存します。前のGPU版のJSONも読み込めます。GPUやドライバーによって煙の細部が異なることがあります。ブラウザーを閉じると、保存していない設定は失われます。</dd>
 </dl><button id="closeHelp">閉じる</button></dialog>
 <dialog id="job"><h2>透過PNGを書き出し中</h2><progress max="100" value="0"></progress><button id="abort">キャンセル</button></dialog>
@@ -2329,7 +2359,16 @@ const english = {
   "発生源と塊の位置を動かす": "Move the emitter and puffs",
   "配置": "Place",
   "チャンネル表示": "Channel view",
-  "通常の煙": "Color smoke",
+  "カラー＋α": "Color + α",
+  "ルックを反映した煙の色と透明度": "Smoke color and opacity with the current look",
+  "出力範囲": "Export range",
+  "元のアニメーションから書き出す区間": "Range of source frames to export",
+  "出力範囲を全区間に戻す": "Reset the export range to all source frames",
+  "出力フレーム数": "Output frame count",
+  "シートに並べるコマ数": "Number of frames on the sheet",
+  "出力開始フレーム": "First frame of the export range",
+  "出力終了フレーム": "Last frame of the export range",
+  "RGBマスク（EXRでは倍率を反映して表示）": "RGB masks (EXR shows tone-mapped values with gain)",
   "煙": "Smoke",
   "倍率を掛ける前のRGBマスク": "RGB masks before HDR gain",
   "RGBAマスクを保存します。": "Exports all four masks.",
@@ -2604,7 +2643,7 @@ const english = {
   "　余白{extra}": " · {extra} empty",
   "シートをプレビュー": "Preview sheet",
   "HDR表示を調整": "Tone-mapped HDR preview",
-  "左上の「シート」で出力形式に合わせたプレビューを表示します。コマを押すとその位置のアニメーションに戻ります。EXRの明るさは画面表示用に調整します。": "Select Sheet above the viewer to preview the export format. Click a tile to return to its animation frame. EXR preview uses tone mapping.",
+  "「カラー＋α」ではルックを反映した色と透明度を確認できます。「シート」に切り替えても選んだビューは変わりません。保存するチャンネルは右下の書き出し形式で決まります。コマを押すとその位置のアニメーションに戻ります。EXRの明るさは画面表示用に調整します。": "Color + α shows the smoke color and opacity with the current look. Sheet keeps the selected view. The export format determines which channels are saved. Click a tile to return to its animation frame. EXR preview uses tone mapping.",
   "WebGPU対応のGPUが必要です。PCのEdgeかChromeで、ハードウェアアクセラレーションを有効にして開いてください。": "A WebGPU-capable GPU is required. Enable hardware acceleration in desktop Edge or Chrome.",
   "GPUとの接続が切れました。設定を保存し、再読込して格子を小さくしてください。": "GPU connection lost. Save your settings, reload the page, and choose a smaller grid.",
   "GPUエラー。設定を保存してページを再読込してください。": "GPU error. Save your settings and reload the page.",
@@ -2613,7 +2652,7 @@ const english = {
   "バーストの元の1フレーム目のサイズです。90%なら最大サイズの90%から膨らみます。切り出し位置と区間末のフェードはそのままです。": "Sets the size of a burst on the first source frame. At 90%, the smoke starts at 90% of its maximum size. The range and end fade keep their current values.",
   "「設定 → 基本」で煙のタイプとルックを選べます。タイプを変えると流れと見た目が切り替わります。ルックだけを変えても流体の計算結果は変わりません。中央から広がる煙の最大サイズと広がる速さは「設定 → 広がり・消え方」で調整します。大きさが100%を超えると端の煙が切れる場合があります。": "Choose a smoke type and look under Settings → Basics. Smoke types change both motion and appearance. Looks change the appearance using the same simulation. To control the maximum size and expansion speed of a center burst, open Settings → Expansion & fade. Sizes above 100% can clip at the edges.",
   "「設定 → 広がり・消え方」で調整します。終盤と切り出し区間の区間末のフェードで、密度の低い部分を先に薄くします。3Dの煙を読み出す位置も少しずらし、縦横にそろった筋を目立ちにくくします。0%にすると従来のフェードになります。以前の設定ファイルは0%で開きます。": "Use Settings → Expansion & fade to remove the least dense parts first as the smoke dissipates or reaches the end of a trimmed range. The app also offsets the volume samples slightly to reduce grid lines. Set to 0% for the original fade. Older settings open at 0%.",
-  "タイムライン右下の数値に16〜192を入力するか、横の矢印で64・72・96を選ぶと、計算する長さが変わります。160フレームの先頭64コマを使うには、総フレーム160、開始1、終了64、出力8×8を選びます。総フレームを増やすとGPUメモリ使用量も増えます。初期設定では元の64フレーム目から透明です。範囲バーの白いつまみをドラッグすると範囲を変えずに1フレームずつ確認できます。開始と終了を含む範囲から、出力フレーム数で指定した2〜64枚を等間隔に取り出します。端数の時刻は3Dの密度を補間します。「リセット」で再生範囲を元に戻せます。": "Use the number at the bottom right of the timeline to set the simulation length. Enter 16–192 frames or choose 64, 72, or 96 from the dropdown. To export the first 64 frames of a 160-frame simulation, set Total to 160, Start to 1, End to 64 and output to 8×8. Longer simulations use more GPU memory. By default the range is 1–72. Source frame 64 and later are transparent. Drag the white playhead on the range bar to inspect each source frame without changing the range. Sample 2–64 output frames evenly across the range, including the start and end. The app interpolates 3D density at fractional frames. Use Reset beside the range bar to restore the full range.",
+  "タイムライン右下の数値に16〜192を入力するか、横の矢印で64・72・96を選ぶと、計算する長さが変わります。160フレームの先頭64コマを使うには、総フレーム160、開始1、終了64、出力8×8を選びます。総フレームを増やすとGPUメモリ使用量も増えます。初期設定では元の64フレーム目から透明です。範囲バーの白いつまみをドラッグすると範囲を変えずに1フレームずつ確認できます。開始と終了を含む範囲から、出力フレーム数で指定した2〜64枚を等間隔に取り出します。端数の時刻は3Dの密度を補間します。「終了」の右の「リセット」で出力範囲だけを全区間に戻せます。": "Use the number at the bottom right of the timeline to set the simulation length. Enter 16–192 frames or choose 64, 72, or 96 from the dropdown. To export the first 64 frames of a 160-frame simulation, set Total to 160, Start to 1, End to 64 and output to 8×8. Longer simulations use more GPU memory. By default the range is 1–72. Source frame 64 and later are transparent. Drag the white playhead on the range bar to inspect each source frame without changing the range. Sample 2–64 output frames evenly across the range, including the start and end. The app interpolates 3D density at fractional frames. Reset beside End restores the full export range without changing the frame count.",
   "設定": "Settings",
   "総フレーム": "Total frames",
   "総フレームを選択": "Choose total frames",
@@ -3901,10 +3940,10 @@ function seek(f) {
   const c = columns(r),
     h = rows(r);
   const st = $('selection').style;
-  st.width = 100 / c + '%';
-  st.height = 100 / h + '%';
-  st.left = ((f % c) * 100) / c + '%';
-  st.top = (Math.floor(f / c) * 100) / h + '%';
+  st.setProperty('--tile-w', 100 / c + '%');
+  st.setProperty('--tile-h', 100 / h + '%');
+  st.setProperty('--tile-x', ((f % c) * 100) / c + '%');
+  st.setProperty('--tile-y', (Math.floor(f / c) * 100) / h + '%');
 }
 // Leave room for the editable last tick without removing any grid lines.
 let timelineWidth = 0;
@@ -3966,7 +4005,7 @@ function specs() {
     (extra ? tr('　余白{extra}', { extra }) : '');
   $('dims').value = w * r.tile + ' × ' + h * r.tile + ' px';
   $('format').value = r.format;
-  $('hdrNote').hidden = !ui.sheet || r.format !== 'exr' || ui.view !== 'rgb';
+  $('hdrNote').hidden = r.format !== 'exr' || ui.view !== 'rgb';
   $('screen').style.setProperty('--ratio', ui.sheet ? w / h : 1);
   $('length').textContent = tr('{seconds} 秒', { seconds: (r.frames / r.fps).toFixed(2) });
   seek(ui.frame);
@@ -4142,7 +4181,6 @@ function go(f) {
   seek(Math.min(recipe.frames - 1, Math.max(0, f)));
 }
 function mode(sheet) {
-  if (sheet) view(formats[recipe.format].packed ? 'rgba' : formats[recipe.format].channels === 4 ? 'smoke' : 'rgb');
   ui.sheet = sheet;
   showGuide();
   specs();
@@ -4275,43 +4313,47 @@ async function getBytes(i, r, stamp) {
   return data;
 }
 async function draw(stamp) {
-  const r = renderRecipe(),
-    s = r.tile;
+  const r = renderRecipe(), s = r.tile;
+  const current = ui.view, split = current === 'split';
+  const views = split ? ['R', 'G', 'B', 'A'] : [current];
+  const panels = split ? 2 : 1;
+  const image = (bytes, ch) => r.format === 'exr' && ch === 'rgb'
+    ? hdrPreview(bytes, r) : preview(bytes, s, ch);
   if (ui.sheet) {
     if (!ui.changed) return;
     ui.changed = false;
-    const tile = Math.min(s, Math.floor(1024 / Math.max(columns(r), rows(r))));
+    const cols = columns(r), height = rows(r);
+    const tile = Math.min(s, Math.floor(1024 / (panels * Math.max(cols, height))));
     sheet.width = sheet.height = s;
     const small = sheet.getContext('2d');
-    const cols = columns(r);
-    art.width = tile * cols;
-    art.height = tile * rows(r);
-    ctx.fillStyle = ['smoke', 'rgba'].includes(ui.view) ? '#161b20' : '#000';
+    art.width = tile * cols * panels;
+    art.height = tile * height * panels;
+    ctx.fillStyle = ['smoke', 'rgba'].includes(current) ? '#161b20' : '#000';
     ctx.fillRect(0, 0, art.width, art.height);
     ctx.imageSmoothingQuality = 'high';
     for (let i = 0; i < r.frames; i++) {
       if (i % 8 === 7) await sleep(0);
-      if (stamp !== epoch || ui.busy || exportJob || !ui.sheet) {
+      if (stamp !== epoch || ui.busy || exportJob || !ui.sheet || ui.changed) {
         ui.changed = ui.draw = true;
         return;
       }
       const p = await getBytes(i, r, stamp);
-      const image = r.format === 'exr' && ui.view === 'rgb' ? hdrPreview(p, r) : preview(p, s);
-      small.putImageData(image, 0, 0);
-      ctx.drawImage(sheet, (i % cols) * tile, Math.floor(i / cols) * tile, tile, tile);
+      if (ui.changed || stamp !== epoch) return;
+      views.forEach((ch, panel) => {
+        small.putImageData(image(p, ch), 0, 0);
+        const x = (panel % 2) * cols + (i % cols);
+        const y = Math.floor(panel / 2) * height + Math.floor(i / cols);
+        ctx.drawImage(sheet, x * tile, y * tile, tile, tile);
+      });
     }
   } else {
-    const i = ui.frame,
-      p = await getBytes(i, r, stamp);
-    if (stamp !== epoch || ui.sheet || (!ui.play && i !== ui.frame)) return;
-    const split = ui.view === 'split',
-      edge = split ? s * 2 : s;
+    const i = ui.frame, p = await getBytes(i, r, stamp);
+    if (stamp !== epoch || ui.view !== current || ui.sheet || (!ui.play && i !== ui.frame)) return;
+    const edge = s * panels;
     if (art.width !== edge || art.height !== edge) art.width = art.height = edge;
-    if (split) {
-      ['R', 'G', 'B', 'A'].forEach((ch, i) =>
-        ctx.putImageData(preview(p, s, ch), (i % 2) * s, Math.floor(i / 2) * s),
-      );
-    } else ctx.putImageData(preview(p, s), 0, 0);
+    views.forEach((ch, panel) =>
+      ctx.putImageData(image(p, ch), (panel % 2) * s, Math.floor(panel / 2) * s),
+    );
     ui.changed = false;
   }
 }
@@ -4533,22 +4575,16 @@ function tab(name) {
   if (section) $('panes').scrollTop = $(section).getBoundingClientRect().top - $('panes').getBoundingClientRect().top;
 }
 for (const el of document.querySelectorAll('[data-family]')) {
-  el.onclick = () => {
-    const group = el.dataset.family;
-    tab(activePage[group]);
-    if (group === 'pack' && ui.view === 'smoke') view('rgb');
-    if (group !== 'pack' && ui.view !== 'smoke') view('smoke');
-  };
+  el.onclick = () => tab(activePage[el.dataset.family]);
 }
 function view(name) {
-  if (name === 'split' && ui.sheet) mode(false);
   ui.view = name;
-  $('hdrNote').hidden = !ui.sheet || recipe.format !== 'exr' || name !== 'rgb';
+  $('hdrNote').hidden = recipe.format !== 'exr' || name !== 'rgb';
   document.body.dataset.view = name;
   for (const b of document.querySelectorAll('#views button')) pressed(b, b.dataset.view === name);
   ui.changed = ui.draw = true;
   if ('RGBA'.includes(name)) editing = 'RGBA'.indexOf(name);
-  if (name !== 'smoke') {
+  if (name === 'split') {
     placing = false;
     showGuide();
   }
@@ -4595,7 +4631,7 @@ for (const [j, k] of Array.from('RGBA').entries()) {
   document.querySelector('.channelcards').appendChild(btn);
   btn.onclick = () => {
     editing = j;
-    view(ui.view === 'split' ? 'split' : k);
+    channelPanel();
   };
 }
 for (const [j, s] of signalNames.entries()) $('signal').add(new Option(s, j));
@@ -4625,14 +4661,8 @@ $('restoreCh').onclick = () => {
 $('format').onchange = (e) => {
   recipe.format = e.target.value;
   specs();
-  if (formats[recipe.format].packed) {
-    tab('pack');
-    view('rgba');
-  } else if (formats[recipe.format].channels === 4) view('smoke');
-  else {
-    tab('pack');
-    view(!ui.sheet && recipe.format === 'exr' ? 'glow' : 'rgb');
-  }
+  channelPanel();
+  ui.changed = ui.draw = true;
 };
 let pointer = null;
 function inspect() {
@@ -4722,7 +4752,6 @@ function setType(id, settingsPage = false) {
   placing = false;
   apply(r);
   tab(plume && !settingsPage ? 'emitter' : 'cut');
-  view('smoke');
   if (!ui.play) seek(Math.round((r.frames - 1) * (plume ? 0.45 : 0.19)));
   toast('煙のタイプを変更しました。Ctrl＋Z で戻せます');
 }
@@ -4753,9 +4782,10 @@ $('tile').onchange = () => size(Number($('tile').value));
 art.onclick = (e) => {
   if (!ui.sheet) return;
   const b = art.getBoundingClientRect();
-  const f =
-    columns(recipe) * Math.floor((rows(recipe) * (e.clientY - b.top)) / b.height) +
-    Math.floor((columns(recipe) * (e.clientX - b.left)) / b.width);
+  const local = (t) => ui.view === 'split' ? (t * 2) % 1 : t;
+  const x = local((e.clientX - b.left) / b.width);
+  const y = local((e.clientY - b.top) / b.height);
+  const f = columns(recipe) * Math.floor(rows(recipe) * y) + Math.floor(columns(recipe) * x);
   if (f >= recipe.frames) return;
   go(f);
   mode(false);
@@ -4791,7 +4821,6 @@ $('resetBtn').onclick = () => {
   placing = false;
   apply(defaults);
   tab('cut');
-  view('smoke');
   go(8);
   toast('初期設定に戻しました。Ctrl＋Z で取り消せます');
 };
@@ -5019,7 +5048,7 @@ marks.forEach((id, j) => {
 });
 function place() {
   if (!recipe.plume) return;
-  view('smoke');
+  if (ui.view === 'split') view('smoke');
   placing = !(placing && !ui.sheet);
   mode(false);
   showGuide();
