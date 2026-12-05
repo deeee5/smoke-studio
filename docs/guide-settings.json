@@ -13,7 +13,7 @@
   "tile": 512,
   "fps": 25,
   "grid": 224,
-  "seed": 15,
+  "seed": 127,
   "kind": 0,
   "keyColor": "#ffffff",
   "fillColor": "#ffffff",
@@ -32,7 +32,7 @@
   "impulse": 125,
   "jetAngle": 0,
   "lift": 100,
-  "spin": 146,
+  "spin": 103,
   "windX": 0,
   "windY": 0,
   "turb": 118,
@@ -47,19 +47,19 @@
   "breakup": 100,
   "densityFade": 80,
   "opacity": 100,
-  "az": -56,
-  "elev": 76,
-  "key": 100,
+  "az": -24,
+  "elev": 29,
+  "key": 92,
   "ambient": 100,
-  "rim": 100,
-  "shadow": 110,
-  "depth": 100,
-  "detail": 108,
+  "rim": 5,
+  "shadow": 130,
+  "depth": 169,
+  "detail": 95,
   "fine": 100,
   "exposure": 0,
-  "contrast": 150,
+  "contrast": 118,
   "gamma": 100,
-  "sharp": 87,
+  "sharp": 55,
   "grain": 0,
   "life": {
     "enabled": true,
@@ -76,7 +76,7 @@
       },
       {
         "at": 50,
-        "color": "#998484",
+        "color": "#bb6952",
         "opacity": 95
       },
       {
@@ -97,42 +97,32 @@
     "stops": [
       {
         "at": 0,
-        "color": "#fffce5",
+        "color": "#181619",
         "opacity": 100
       },
       {
-        "at": 32,
-        "color": "#ffdb69",
+        "at": 39,
+        "color": "#42201c",
         "opacity": 100
       },
       {
         "at": 50,
-        "color": "#ff8418",
+        "color": "#b81908",
         "opacity": 100
       },
       {
         "at": 60,
-        "color": "#8b310d",
+        "color": "#ff5406",
         "opacity": 100
       },
       {
-        "at": 69,
-        "color": "#391e16",
-        "opacity": 100
-      },
-      {
-        "at": 76,
-        "color": "#211b19",
-        "opacity": 100
-      },
-      {
-        "at": 88,
-        "color": "#433633",
+        "at": 74,
+        "color": "#ffe548",
         "opacity": 100
       },
       {
         "at": 100,
-        "color": "#60514a",
+        "color": "#ffffee",
         "opacity": 100
       }
     ],
