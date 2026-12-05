@@ -1,0 +1,152 @@
+{
+  "version": "79b014f",
+  "dims": [
+    384,
+    384
+  ],
+  "frameCount": 7,
+  "coordinate": [
+    195,
+    62
+  ],
+  "tile": 2,
+  "formats": {
+    "透過PNG": 0,
+    "透過TIFF": 0,
+    "透過TGA": 0,
+    "RGB PNG": 0,
+    "RGB TIFF": 0,
+    "RGB TGA": 0,
+    "RGBA PNG": 0,
+    "RGBA TIFF": 0,
+    "RGBA TGA": 0,
+    "RGB HDR EXR": 0
+  },
+  "alphaSignals": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "engine": {
+    "rgba.png": {
+      "unity": [
+        0,
+        0,
+        0
+      ],
+      "ue": [
+        0,
+        0,
+        0
+      ],
+      "bleed": [
+        55489,
+        0,
+        55489
+      ]
+    },
+    "rgbaTga.tga": {
+      "unity": [
+        0,
+        0,
+        0
+      ],
+      "ue": [
+        0,
+        0,
+        0
+      ]
+    },
+    "rgbaTiff.tiff": {
+      "unity": [
+        0,
+        0,
+        0
+      ]
+    },
+    "high-threshold.png": {
+      "unity": [
+        0,
+        0,
+        0
+      ],
+      "ue": [
+        0,
+        0,
+        0
+      ]
+    },
+    "large.png": {
+      "unity": [
+        0,
+        0,
+        0
+      ],
+      "ue": [
+        0,
+        0,
+        0
+      ]
+    },
+    "data.png": {
+      "unity": [
+        0,
+        0,
+        0
+      ],
+      "ue": [
+        0,
+        0,
+        0
+      ]
+    },
+    "color.png": {
+      "unity": [
+        0,
+        0,
+        0
+      ],
+      "ue": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "samples": {
+    "png": [
+      255,
+      36,
+      255,
+      0
+    ],
+    "unity": [
+      255,
+      36,
+      255,
+      0
+    ],
+    "ue": [
+      255,
+      36,
+      255,
+      0
+    ],
+    "bleed": [
+      255,
+      39,
+      255,
+      0
+    ]
+  },
+  "nonzeroRGBatZeroAlpha": [
+    1507,
+    229586
+  ],
+  "hdrMax": 5.9921875
+}

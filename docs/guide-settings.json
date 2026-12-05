@@ -1,0 +1,145 @@
+{
+  "version": 4,
+  "plume": 0,
+  "form": 0,
+  "point0": null,
+  "point1": null,
+  "point2": null,
+  "point3": null,
+  "point4": null,
+  "point5": null,
+  "point6": null,
+  "point7": null,
+  "tile": 512,
+  "fps": 25,
+  "grid": 160,
+  "seed": 48,
+  "kind": 1,
+  "keyColor": "#68ddff",
+  "fillColor": "#a477ff",
+  "originX": 50,
+  "originY": 6,
+  "wide": 5,
+  "tall": 5,
+  "duration": 34,
+  "bloomX": 50,
+  "bloomY": 63,
+  "count": 4,
+  "ball": 110,
+  "spread": 108,
+  "open": 100,
+  "mass": 100,
+  "impulse": 100,
+  "jetAngle": 0,
+  "lift": 100,
+  "spin": 72,
+  "windX": 0,
+  "windY": 0,
+  "turb": 60,
+  "noiseSize": 100,
+  "oct": 4,
+  "distort": 80,
+  "evolve": 100,
+  "speed": 100,
+  "size": 100,
+  "fade": 24,
+  "decay": 100,
+  "breakup": 100,
+  "densityFade": 100,
+  "opacity": 100,
+  "az": 75,
+  "elev": 31,
+  "key": 170,
+  "ambient": 100,
+  "rim": 210,
+  "shadow": 110,
+  "depth": 100,
+  "detail": 72,
+  "fine": 100,
+  "exposure": 0,
+  "contrast": 110,
+  "gamma": 100,
+  "sharp": 0,
+  "grain": 0,
+  "life": {
+    "enabled": true,
+    "full": false,
+    "stops": [
+      {
+        "at": 0,
+        "color": "#ffffff",
+        "opacity": 100
+      },
+      {
+        "at": 100,
+        "color": "#a3caff",
+        "opacity": 50
+      }
+    ]
+  },
+  "palette": {
+    "enabled": false,
+    "mix": 100,
+    "stops": [
+      {
+        "at": 0,
+        "color": "#12213e",
+        "opacity": 100
+      },
+      {
+        "at": 50,
+        "color": "#c26958",
+        "opacity": 100
+      },
+      {
+        "at": 100,
+        "color": "#fff0bd",
+        "opacity": 100
+      }
+    ]
+  },
+  "type": "standard",
+  "seq": 72,
+  "jetEnabled": false,
+  "fadeOut": true,
+  "fadeEnd": 60,
+  "fadeStart": 28,
+  "from": 1,
+  "to": 60,
+  "frames": 64,
+  "initial": 0,
+  "tail": 0,
+  "zoom": 100,
+  "format": "color",
+  "ch": [
+    {
+      "kind": 0,
+      "black": 0,
+      "white": 100,
+      "power": 100,
+      "gain": 1
+    },
+    {
+      "kind": 1,
+      "black": 0,
+      "white": 100,
+      "power": 100,
+      "gain": 1
+    },
+    {
+      "kind": 2,
+      "black": 19,
+      "white": 81,
+      "power": 145,
+      "gain": 6
+    },
+    {
+      "kind": 2,
+      "black": 0,
+      "white": 100,
+      "power": 100,
+      "gain": 1
+    }
+  ],
+  "look": "custom"
+}

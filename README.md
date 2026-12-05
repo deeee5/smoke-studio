@@ -2,13 +2,15 @@
 
 Smoke Studioは、煙の動きと見た目をブラウザーで調整し、ゲーム用のテクスチャシートを作るツールです。処理は端末内で完結します。
 
-[日本語で開く](https://deeee5.github.io/smoke-studio/?lang=ja) · [Open in English](https://deeee5.github.io/smoke-studio/?lang=en) · [Quick start](#quick-start-in-english) · [使い方を動画で見る（字幕付き・MP4）](https://deeee5.github.io/smoke-studio/docs/tutorial.mp4)
+[日本語で開く](https://deeee5.github.io/smoke-studio/?lang=ja) · [Open in English](https://deeee5.github.io/smoke-studio/?lang=en) · [Quick start](#quick-start-in-english) · [使い方を動画で見る（字幕付き・MP4）](https://deeee5.github.io/smoke-studio/docs/guide.mp4)
 
 ## 操作動画
 
-https://github.com/user-attachments/assets/72f965b8-d135-4376-bc08-f40e4e8a4154
+[![書き出した64コマを再生。クリックで操作動画を開く](docs/guide-preview.gif)](https://deeee5.github.io/smoke-studio/docs/guide.mp4)
 
-立ちのぼる煙の配置から64コマのPNGを書き出すまで。約29秒、日本語字幕付きです。動画は以前の画面です。現在の操作は下の画面例で確認できます。
+[操作動画を再生（1分21秒・日本語字幕）](https://deeee5.github.io/smoke-studio/docs/guide.mp4) · [動画の設定ファイル](docs/guide-settings.json)
+
+バーストとインフロー、風、フェード、ライティング、RGBAの割り当てを調整し、最後に書き出した透過PNGを再生します。
 
 ![中央から広がる煙をSmoke Studioでプレビュー](docs/overview.png)
 
@@ -60,6 +62,19 @@ https://github.com/user-attachments/assets/72f965b8-d135-4376-bc08-f40e4e8a4154
 
 透過カラーはストレートαです。RGB・RGBAマスクはsRGBをオフにして読み込みます。PNG・TIFF・TGAのマスクでHDRの強さを使う場合は、ゲーム側のシェーダーで倍率を掛けます。
 
+## Aをハイライト用のマスクに使う
+
+**RGBA** タブでAに **ハイライト × α** を割り当て、**RGBA PNG** で書き出します。ここでのαは元の煙の不透明度です。書き出すAを変更しても、R・G・Bの値は変わりません。Rに不透明度を割り当てておけば、シェーダーでRを不透明度、Aを発光色に掛けるマスクとして使えます。画像ビューアーではAが0の場所が透明になるため、各値の確認には **分割** を使います。
+
+- **Unity** では `Alpha Source` を `Input Texture Alpha` にし、`Alpha Is Transparency` と `sRGB` をオフにします。[Unityの説明](https://docs.unity3d.com/kr/current/ScriptReference/TextureImporterSettings-alphaIsTransparency.html)
+- **Unreal Engine** では `Masks (no sRGB)` を選び、`Compress Without Alpha` をオフにします。透明画素のRGBの補完を防ぐには、インポート前にPNGの補完設定を `Never` にします。[PNG Infillの設定](https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Runtime/TextureUtilitiesCommon/ETextureImportPNGInfill)
+
+![ハイライトが0の画素をPNG・Unity・Unreal Engineで比較](docs/import-test.png)
+
+公開版 `79b014f` で全10形式を書き出し、描画データと全画素を比較しました。Aの8種類の割り当てと、512 px × 64コマのPNGも確認しています。Unity 6000.3.25f1は非圧縮・原寸・ミップマップなし、Unreal Engine 5.4.4は既定のPNG補完で取り込んだTexture Sourceを比較しました。GPU圧縮後やゲーム実行時の値は検証対象外です。
+
+[4チャンネルの操作画面](docs/mask-view.png) · [全10形式の結果](docs/export-test.png) · [検証条件と数値](docs/verification.md)
+
 ## 動作環境
 
 煙のシミュレーションと画像の生成には、お使いの端末のGPUをWebGPU経由で使います。NVIDIA製GPUは必須ではありません。CPUに切り替えて煙を計算する機能はありません。
@@ -83,3 +98,6 @@ https://github.com/user-attachments/assets/72f965b8-d135-4376-bc08-f40e4e8a4154
 Use **Burst (once)** or **Inflow (continuous)** in Settings. Enable **Jet angle** to steer the smoke independently of wind. Adjust **Lighting** or **Color ramps** under Look. Gradient map colors shadows and highlights. Color over Lifetime multiplies color and opacity over the selected range or full simulation. In **RGBA**, assign all four masks. Under Channels, RGBA PNG, TIFF and TGA store all four. In RGBA PNG, A is the image opacity. Select Transparent PNG under Composite to save the smoke color and opacity. RGB masks and EXR omit A without changing the saved settings.
 
 Smoke Studio requires a WebGPU-capable browser and GPU. The smoke is simulated on your device. CPU simulation is unavailable.
+
+
+For packed RGBA PNG masks, sample A independently from RGB. Disable sRGB and Unity’s Alpha Is Transparency, and retain input alpha. [Import test results](docs/verification.md) · [Video guide with Japanese captions](https://deeee5.github.io/smoke-studio/docs/guide.mp4)
