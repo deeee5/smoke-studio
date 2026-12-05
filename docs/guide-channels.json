@@ -12,8 +12,8 @@
   "point7": null,
   "tile": 512,
   "fps": 25,
-  "grid": 160,
-  "seed": 48,
+  "grid": 224,
+  "seed": 15,
   "kind": 0,
   "keyColor": "#ffffff",
   "fillColor": "#ffffff",
@@ -48,18 +48,18 @@
   "densityFade": 80,
   "opacity": 100,
   "az": -56,
-  "elev": 50,
+  "elev": 76,
   "key": 100,
   "ambient": 100,
   "rim": 100,
   "shadow": 110,
   "depth": 100,
-  "detail": 95,
+  "detail": 108,
   "fine": 100,
   "exposure": 0,
-  "contrast": 154,
+  "contrast": 150,
   "gamma": 100,
-  "sharp": 34,
+  "sharp": 87,
   "grain": 0,
   "life": {
     "enabled": true,
@@ -70,19 +70,24 @@
         "opacity": 100
       },
       {
-        "at": 21,
-        "color": "#ffffff",
+        "at": 25,
+        "color": "#fff5e3",
         "opacity": 100
       },
       {
-        "at": 54,
-        "color": "#d66587",
-        "opacity": 76
+        "at": 50,
+        "color": "#998484",
+        "opacity": 95
+      },
+      {
+        "at": 75,
+        "color": "#5d6981",
+        "opacity": 85
       },
       {
         "at": 100,
-        "color": "#554a76",
-        "opacity": 48
+        "color": "#73717f",
+        "opacity": 72
       }
     ],
     "full": true
@@ -92,22 +97,42 @@
     "stops": [
       {
         "at": 0,
-        "color": "#120d28",
+        "color": "#fffce5",
         "opacity": 100
       },
       {
-        "at": 38,
-        "color": "#962031",
+        "at": 32,
+        "color": "#ffdb69",
         "opacity": 100
       },
       {
-        "at": 64,
-        "color": "#ff7139",
+        "at": 50,
+        "color": "#ff8418",
+        "opacity": 100
+      },
+      {
+        "at": 60,
+        "color": "#8b310d",
+        "opacity": 100
+      },
+      {
+        "at": 69,
+        "color": "#391e16",
+        "opacity": 100
+      },
+      {
+        "at": 76,
+        "color": "#211b19",
+        "opacity": 100
+      },
+      {
+        "at": 88,
+        "color": "#433633",
         "opacity": 100
       },
       {
         "at": 100,
-        "color": "#fff0a8",
+        "color": "#60514a",
         "opacity": 100
       }
     ],

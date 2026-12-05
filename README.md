@@ -2,19 +2,20 @@
 
 Smoke Studioは、煙の動きと見た目をブラウザーで調整し、ゲーム用のテクスチャシートを作るツールです。処理は端末内で完結します。
 
-[日本語で開く](https://deeee5.github.io/smoke-studio/?lang=ja) · [Open in English](https://deeee5.github.io/smoke-studio/?lang=en) · [Quick start](#quick-start-in-english) · [使い方を動画で見る（字幕付き・MP4）](https://deeee5.github.io/smoke-studio/docs/guide.mp4?v=3)
+[日本語で開く](https://deeee5.github.io/smoke-studio/?lang=ja) · [Open in English](https://deeee5.github.io/smoke-studio/?lang=en) · [Quick start](#quick-start-in-english) · [使い方を動画で見る（字幕付き・MP4）](https://deeee5.github.io/smoke-studio/docs/guide.mp4?v=4)
 
 ## 操作動画
 
-[![白煙に色を付け、爆発の煙に仕上げる](docs/guide-preview.gif)](https://deeee5.github.io/smoke-studio/docs/watch.html)
+[![煙の動きと色を調整し、テクスチャシートに書き出す](docs/guide-preview.gif)](https://deeee5.github.io/smoke-studio/docs/watch.html?v=4)
 
-[見たい場面から再生](https://deeee5.github.io/smoke-studio/docs/watch.html) · [MP4（1分28秒・日本語字幕と音楽）](https://deeee5.github.io/smoke-studio/docs/guide.mp4?v=3)
+[見たい場面から再生](https://deeee5.github.io/smoke-studio/docs/watch.html?v=4) · [MP4（1分28秒・日本語字幕と音楽）](https://deeee5.github.io/smoke-studio/docs/guide.mp4?v=4)
 
-白煙にグラデーションマップで色を付け、光の向きと時間に沿った色・不透明度を調整。フェードの長さを変えて、爆発の煙に仕上げます。
+発生源と風向きで煙の流れを調整。グラデーションマップで陰影に色を付け、テクスチャシートに書き出します。
 
 | 時間 | 見どころ |
 |---|---|
-| 0:12 | グラデーションマップで白煙を色づけ |
+| 0:05 | 発生源をドラッグし、風向きを調整 |
+| 0:16 | グラデーションマップで陰影に色を割り当て |
 | 0:26 | 色と不透明度の時間変化、フェードの比較 |
 | 0:39 | Rに不透明度、Aにハイライトを割り当て |
 | 0:47 | 64コマを切り出し、2種類のPNGに保存 |
@@ -116,10 +117,10 @@ Use **Burst (once)** or **Inflow (continuous)** in Settings. Enable **Jet angle*
 Smoke Studio requires a WebGPU-capable browser and GPU. The smoke is simulated on your device. CPU simulation is unavailable.
 
 
-For packed RGBA PNG masks, sample A independently from RGB. Disable sRGB and Unity’s Alpha Is Transparency, and retain input alpha. [Import test results](docs/verification.md) · [Video guide with Japanese captions](https://deeee5.github.io/smoke-studio/docs/guide.mp4?v=3)
+For packed RGBA PNG masks, sample A independently from RGB. Disable sRGB and Unity’s Alpha Is Transparency, and retain input alpha. [Import test results](docs/verification.md) · [Video guide with Japanese captions](https://deeee5.github.io/smoke-studio/docs/guide.mp4?v=4)
 
 
 [Download the 12 example settings](docs/examples.zip). Unzip and open any JSON in Smoke Studio. **GPU detected** means WebGPU initialized successfully. If you see an error, the viewer shows what to try next. There is no CPU fallback.
 
 
-[Watch by chapter](https://deeee5.github.io/smoke-studio/docs/watch.html) · [Composite settings](docs/guide-settings.json) · [Packed RGBA settings](docs/guide-channels.json)
+[Watch by chapter](https://deeee5.github.io/smoke-studio/docs/watch.html?v=4) · [Composite settings](docs/guide-settings.json) · [Packed RGBA settings](docs/guide-channels.json)
