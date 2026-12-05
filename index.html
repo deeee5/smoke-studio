@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9YrVdG3drww5WBGI/8Ou7OejzlFoDS9sU2IGtbrH7VI='; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ltk6KBZG+oxd5aO1Ua4TSotuWdSNywHyeqGFQIVo0hs='; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smoke Studio | Smoke VFX Texture Simulator</title>
 <meta name="description" content="WebGPUで3Dの煙を作り、ゲーム用の透過テクスチャシートとRGBマスクを書き出すツールです。">
@@ -709,8 +709,19 @@ h1 {
   font-size: 11px;
   line-height: 1.35;
 }
-.gpu-note span {
-  display: block;
+.gpu-note span { display: block; padding-left: 12px; }
+#gpuState { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; }
+#gpuState::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+#gpuState[data-state=ready] { color: var(--mint); }
+#gpuState[data-state=error] { color: #ff947e; }
+#busy.error {
+  width: min(430px, 85%);
+  padding: 22px;
+  border: 1px solid #ae6558;
+  background: #271e20;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  pointer-events: auto;
 }
 #tabs {
   display: grid;
@@ -2085,7 +2096,7 @@ html[lang="en"] #time .adjustment label {
 <header>
 <div class="identity">
 <svg width="43" height="38" viewBox="0 0 50 42" fill="none" aria-hidden="true"><g stroke="#8CE7CB" stroke-width="2.8" stroke-linecap="round"><path d="M3 31C20 40 42 32 44 19C46 5 31 1 24 8S24 22 31 18"/><path d="M4 25C17 34 37 28 38 18C39 12 34 9 30 12M6 19C10 22 16 25 21 24"/></g></svg>
-<h1>Smoke<span>Studio</span></h1><p class="gpu-note">WebGPU対応GPUが必要<span>CPU計算なし</span></p></div>
+<h1>Smoke<span>Studio</span></h1><p class="gpu-note"><strong id="gpuState" role="status">GPU確認中</strong><span>CPU非対応</span></p></div>
 <nav>
 <button id="readBtn"><i data-icon="load"></i>設定を開く</button>
 <button id="saveBtn"><i data-icon="save"></i>設定を保存</button>
@@ -2336,8 +2347,15 @@ html[lang="en"] #time .adjustment label {
 <script>// Japanese labels are the source strings. Keep translations here.
 const english = {
   "WebGPUで3Dの煙を作り、ゲーム用の透過テクスチャシートとRGBマスクを書き出すツールです。": "Create 3D smoke and export transparent texture sheets and RGB masks for games.",
-  "WebGPU対応GPUが必要": "WebGPU-capable GPU required",
-  "CPU計算なし": "No CPU fallback",
+  "GPU確認中": "Checking GPU",
+  "GPU検出済み": "GPU detected",
+  "GPU利用不可": "GPU unavailable",
+  "GPU未検出": "No GPU detected",
+  "GPUエラー": "GPU error",
+  "CPU非対応": "No CPU fallback",
+  "このブラウザーではWebGPUを使えません。最新版のEdgeかChromeで開いてください。": "WebGPU is unavailable in this browser. Try the latest Edge or Chrome.",
+  "対応するGPUを検出できません。ブラウザーのハードウェアアクセラレーションを有効にして、再起動してください。": "No compatible GPU detected. Enable hardware acceleration and restart the browser.",
+  "GPUを起動できません。ブラウザーを再起動し、GPUドライバーを確認してください。": "Could not initialize the GPU. Restart the browser and check your graphics driver.",
   "煙のタイプ": "Smoke type",
   "中央から広がる煙": "Center burst",
   "丸く膨らむ煙": "Soft puff",
@@ -2639,7 +2657,6 @@ const english = {
   "シートをプレビュー": "Preview sheet",
   "HDR表示を調整": "Tone-mapped HDR preview",
   "「合成」ではルックを反映した色と透明度を確認できます。「シート」に切り替えても選んだビューは変わりません。保存するチャンネルは右下の書き出し形式で決まります。コマを押すとその位置のアニメーションに戻ります。EXRの明るさは画面表示用に調整します。": "Composite shows the smoke color and opacity with the current look. Sheet keeps the selected view. The export format determines which channels are saved. Click a tile to return to its animation frame. EXR preview uses tone mapping.",
-  "WebGPU対応のGPUが必要です。PCのEdgeかChromeで、ハードウェアアクセラレーションを有効にして開いてください。": "A WebGPU-capable GPU is required. Enable hardware acceleration in desktop Edge or Chrome.",
   "GPUとの接続が切れました。設定を保存し、再読込して格子を小さくしてください。": "GPU connection lost. Save your settings, reload the page, and choose a smaller grid.",
   "GPUエラー。設定を保存してページを再読込してください。": "GPU error. Save your settings and reload the page.",
   "GPUから煙の密度を読み込めませんでした。": "Could not read smoke density from the GPU.",
@@ -2734,7 +2751,9 @@ function localizedError(error) {
   return error;
 }
 const errorMessages = [
-  'WebGPU対応のGPUが必要です。PCのEdgeかChromeで、ハードウェアアクセラレーションを有効にして開いてください。',
+  'このブラウザーではWebGPUを使えません。最新版のEdgeかChromeで開いてください。',
+  '対応するGPUを検出できません。ブラウザーのハードウェアアクセラレーションを有効にして、再起動してください。',
+  'GPUを起動できません。ブラウザーを再起動し、GPUドライバーを確認してください。',
   'GPUとの接続が切れました。設定を保存し、再読込して格子を小さくしてください。',
   'GPUエラー。設定を保存してページを再読込してください。',
   'GPUから煙の密度を読み込めませんでした。',
@@ -3362,11 +3381,12 @@ function uniforms(r, i, fit = 1) {
 }
 class Engine {
   async init(onLost) {
-    const a = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' });
-    if (!a || a.info?.isFallbackAdapter)
-      throw Error(
-        'WebGPU対応のGPUが必要です。PCのEdgeかChromeで、ハードウェアアクセラレーションを有効にして開いてください。',
-      );
+    if (!navigator.gpu) throw Error('このブラウザーではWebGPUを使えません。最新版のEdgeかChromeで開いてください。');
+    const a = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+    if (!a || a.info?.isFallbackAdapter || a.isFallbackAdapter) {
+      this.missing = true;
+      throw Error('対応するGPUを検出できません。ブラウザーのハードウェアアクセラレーションを有効にして、再起動してください。');
+    }
     this.vendor = (a.info?.vendor || 'GPU').toUpperCase();
     const d = (this.dev = await a.requestDevice());
     d.lost.then(() =>
@@ -4197,6 +4217,14 @@ function dirty() {
 function status() {
   const outdated = dirty(),
     bad = !!fatal;
+  const badge = $('gpuState');
+  const gpuLabel = bad
+    ? engine.missing ? 'GPU未検出' : ready ? 'GPUエラー' : 'GPU利用不可'
+    : ready ? 'GPU検出済み' : 'GPU確認中';
+  badge.dataset.state = bad ? 'error' : ready ? 'ready' : 'pending';
+  if (badge.textContent !== tr(gpuLabel)) badge.textContent = tr(gpuLabel);
+  badge.title = bad ? localizedError(fatal) : ready ? engine.vendor + ' · WebGPU' : 'WebGPU';
+  $('busy').classList.toggle('error', bad);
   ui.busy = bad || !!calc || !sim;
   $('download').disabled = ui.busy || outdated || !!exportJob;
   $('calculate').disabled = bad || !ready || !!exportJob;
@@ -4921,10 +4949,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   requestAnimationFrame(loop);
   try {
     await engine.init(fail);
+    if (fatal) return;
     ready = true;
     await calculate();
   } catch (e) {
-    fail(e.message);
+    if (!fatal) fail(!navigator.gpu || engine.missing ? e.message : 'GPUを起動できません。ブラウザーを再起動し、GPUドライバーを確認してください。\n' + e.message);
   }
 });
 
