@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NHwh079cndI67ZAC8glLWGcCh5VT5cH30Hors7+Qe4k='; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jDw7SV6RAwJNDWunik8qGI8jyy/blFKXMBeJR2OEvA8='; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smoke Studio | Smoke VFX Texture Simulator</title>
 <meta name="description" content="WebGPUで3Dの煙を作り、ゲーム用の透過テクスチャシートとRGBマスクを書き出すツールです。">
@@ -1806,7 +1806,53 @@ html[lang="en"] #time .adjustment label {
 #trim :is(#from, #to) { top: auto; bottom: 0; z-index: 2; }
 #trim #sourceSeek { height: 100%; }
 #trim .playhead { height: calc(100% - 6px); }
-#timeline .ticks { height: 15px; }
+#timeline .ticks { height: 28px; }
+#timeline .ticks span { bottom: 6px; }
+.sequenceLength {
+  position: absolute;
+  bottom: 0;
+  right: -14px;
+  width: 64px;
+  height: 25px;
+  border: 1px solid #44555f;
+  border-radius: 5px;
+  background: #0e171b;
+}
+.sequenceLength:focus-within,
+.sequenceLength:hover { border-color: var(--mint); }
+.sequenceLength::after {
+  content: '';
+  position: absolute;
+  right: 8px;
+  top: 7px;
+  width: 6px;
+  height: 6px;
+  border: solid var(--mint);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+#seqNum {
+  position: relative;
+  z-index: 1;
+  width: 39px;
+  height: 100%;
+  padding: 0;
+  text-align: center;
+  font-size: 13px;
+  color: #f2fbff;
+  border-right: 1px solid var(--line);
+}
+/* Use a full-width native menu behind the editable number. */
+#seqPreset {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.sequenceLength:has(#seqPreset:focus-visible)::after { outline: 2px solid var(--mint); outline-offset: 3px; }
 #hdrNote { font-size: 12px; color: var(--peach); }
 #panes #cut:not([hidden]), #panes #time:not([hidden]) {
   justify-content: flex-start;
@@ -1891,7 +1937,7 @@ html[lang="en"] #time .adjustment label {
 }
 .transport .outCount button { min-width: 31px; padding: 0 3px; height: 28px; font-size: 12px; }
 #hdrNote { position: absolute; bottom: 6px; left: 10px; padding: 4px 8px; background: #131a20da; border-radius: 5px; font-size: 12px; color: var(--peach); pointer-events: none; }
-@container (max-width: 980px) {
+@container (max-width: 885px) {
   .deck .transport { column-gap: 6px; }
   .timelineFields label { flex-direction: column; gap: 2px; }
   .timelineFields input[type=number] { height: 24px; }
@@ -2056,7 +2102,6 @@ html[lang="en"] #time .adjustment label {
 <div class="timing"><label class="fps"><input id="fps" aria-label="再生速度 fps" type="number" min="1" max="60" value="25"> fps</label>
 <span id="length">2.56 秒</span></div>
 <div class="timelineFields pair" role="group" aria-label="再生フレーム">
-<label for="seqNum">総フレーム <input id="seqNum" type="number" min="16" max="192" title="計算する長さ（16〜192フレーム）"></label>
      <label for="fromNum">開始 <input id="fromNum" type="number" min="1"></label>
      <label for="toNum">終了 <input id="toNum" type="number" min="2"></label>
 <label for="countNum">出力フレーム<input type="number" id="countNum" min="2" max="64"></label></div>
@@ -2080,7 +2125,13 @@ html[lang="en"] #time .adjustment label {
        <input id="sourceSeek" type="range" min="1" max="72" step="1" aria-label="現在の再生フレーム">
        <span class="playhead" aria-hidden="true"></span>
      </div>
-<div class="ticks"></div>
+<div class="ticks" aria-hidden="true"></div>
+<div class="sequenceLength">
+  <input id="seqNum" type="number" min="16" max="192" aria-label="総フレーム" title="計算する長さ（16〜192フレーム）">
+  <select id="seqPreset" aria-label="総フレームを選択" title="総フレームを選択">
+    <option value="64">64</option><option value="72">72</option><option value="96">96</option>
+  </select>
+</div>
 </div>
 </div>
 </section>
@@ -2246,7 +2297,7 @@ html[lang="en"] #time .adjustment label {
 <dialog id="help"><h2>使い方</h2>
 <dl>
 <dt>動作環境</dt><dd>端末のGPUをWebGPU経由で使います。CPUに切り替えて煙を計算する機能はありません。<ul><li>NVIDIA GeForce：RTX 3060 Ti（Windows版Edge）で確認済み</li><li>AMD Radeon、Intel Arc・内蔵GPU、Apple GPU：WebGPU対応の構成が必要です。本ツールでの実機確認は未実施です。</li></ul>OS・ドライバー・ブラウザーによって動作が異なります。PC版EdgeまたはChromeでハードウェアアクセラレーションを有効にしてください。内蔵GPUや計算が重い環境では「軽量 96³」から試してください。</dd>
-<dt>煙のタイプとルック</dt><dd>「設定 → 基本」で煙のタイプとルックを選べます。タイプを変えると流れと見た目が切り替わります。ルックだけを変えても流体の計算結果は変わりません。中央から広がる煙の最大サイズと広がる速さは「設定 → 広がり・消え方」で調整します。大きさが100%を超えると端の煙が切れる場合があります。</dd><dt>再生・出力フレーム</dt><dd>総フレームは16〜192で変更できます。160フレームの先頭64コマを使うには、総フレーム160、開始1、終了64、出力8×8を選びます。総フレームを増やすとGPUメモリ使用量も増えます。初期設定では元の64フレーム目から透明です。範囲バーの白いつまみをドラッグすると範囲を変えずに1フレームずつ確認できます。開始と終了を含む範囲から、出力フレーム数で指定した2〜64枚を等間隔に取り出します。端数の時刻は3Dの密度を補間します。「リセット」で再生範囲を元に戻せます。</dd><dt>初期サイズ</dt><dd>バーストの元の1フレーム目のサイズです。90%なら最大サイズの90%から膨らみます。切り出し位置と区間末のフェードはそのままです。</dd><dt>区間末のフェード</dt><dd>選択区間の後ろ何％を使って透明にするか指定します。0%なら追加のフェードはかかりません。「フェードアウト」をオフにすると、区間末のフェードも含めて透明にする処理を止めます。グラフは元の全区間、秒数は出力区間を示します。</dd><dt>薄い煙から消す</dt><dd>「設定 → 広がり・消え方」で調整します。終盤と切り出し区間の区間末のフェードで、密度の低い部分を先に薄くします。3Dの煙を読み出す位置も少しずらし、縦横にそろった筋を目立ちにくくします。0%にすると従来のフェードになります。以前の設定ファイルは0%で開きます。</dd><dt>RGBAの調整</dt><dd>黒点以下を0、白点以上を1とし、その間にコントラストを適用します。ハイライトは明るい部分を滑らかに抽出します。RGBAマスクは4チャンネルを独立して保存します。RGBマスクとEXRはAを含みません。カラー＋αは煙の色と透明度を保存します。各マスクは倍率を掛ける前の値です。カーソルを重ねると数値を確認できます。「発光」はRをα、Gを陰影、Bを暖色の発光として合成した参考表示です。</dd><dt>ゲームでの使い方</dt><dd>RGB・RGBAマスクとEXRはsRGBをオフにして読み込みます。初期設定のGとBにはすでにαを掛けています。合成例は 背景 × (1 − R) ＋ 煙色 × G ＋ 発光色 × B です。PNG・TIFF・TGAは各チャンネルに指定したHDR倍率をシェーダーで掛けてください。EXRには倍率が含まれます。発光の色は書き込みません。</dd><dt>発生源と放出時間</dt><dd>インフローでは2コマ目から指定コマ数の間、発生源に煙を足します。放出を止めても、すでに出た煙は流れ続けます。幅・縦幅は画面に対する割合です。バーストは中央で1回だけ煙を出します。</dd><dt>位置と塊</dt><dd>「配置」で緑の発生源からオレンジの膨らみへ向かう流れを指定できます。番号をドラッグすると各塊の広がる先が変わります。点はTabで選び、矢印キーでも移動できます。位置は左下を0%とします。ガイドはシートに含まれません。</dd><dt>膨らみ方</dt><dd>塊は推定到達時刻に合わせて密度と渦を加える演出です。風・浮力や点の近さで、位置がずれたり塊が重なったりします。0個にするとこの演出を止めます。画面端の煙は隣のコマにはみ出さないよう薄くします。</dd><dt>流体・ノイズ</dt><dd>密度と速度を3D格子で計算します。自動計算をオフにすると、まとめて調整してから「再計算」を押せます。計算中は中止できます。格子を変えると細部や流れも変わります。長い区間を高精細で再計算すると、GPUメモリを5 GB以上使う場合があります。</dd><dt>噴出角度</dt><dd>「噴出角度」をオンにすると、風向きとは別に発生源での噴き出す向きを調整できます。上が0°、右が90°、左が−90°です。バーストでは初速に方向をつけ、インフローでは発生源の近くで流れを曲げます。膨らむ位置は変わりません。</dd><dt>風とノイズ</dt><dd>風向きは正面から見た向きです。四角の中をドラッグするか、横風と縦風の数値を変更します。風は煙全体を運び、密度と奥行きに応じて流れを変えます。乱流の模様はバリュー、パーリン、リッジ（筋）、ウォーリー（粒）の4種類です。</dd><dt>色の変化</dt><dd>「ルック → 色の変化」でグラデーションマップを使って暗部から明部に色を割り当て、Color over Lifetimeで時間に沿って色と不透明度を掛けます。時間の基準は選択範囲か全フレームです。煙の透明な部分は透明のままです。</dd><dt>時間・ライティング・画質</dt><dd>計算した立体の煙にすぐ反映されます。初期密度を上げると浮力にも影響します。見た目だけ濃くするには「画質」の「煙の濃さ」を上げます。スライダーをダブルクリックするとその値を初期化します。</dd><dt>プレビュー</dt><dd>Spaceで再生・停止、← →でコマ送り。下のグラフをドラッグしても移動できます。緑の線は放出期間（バーストでは拡大率）、オレンジの線は不透明度です。シート表示では、コマをクリックすると拡大します。</dd>
+<dt>煙のタイプとルック</dt><dd>「設定 → 基本」で煙のタイプとルックを選べます。タイプを変えると流れと見た目が切り替わります。ルックだけを変えても流体の計算結果は変わりません。中央から広がる煙の最大サイズと広がる速さは「設定 → 広がり・消え方」で調整します。大きさが100%を超えると端の煙が切れる場合があります。</dd><dt>再生・出力フレーム</dt><dd>タイムライン右下の数値に16〜192を入力するか、横の矢印で64・72・96を選ぶと、計算する長さが変わります。160フレームの先頭64コマを使うには、総フレーム160、開始1、終了64、出力8×8を選びます。総フレームを増やすとGPUメモリ使用量も増えます。初期設定では元の64フレーム目から透明です。範囲バーの白いつまみをドラッグすると範囲を変えずに1フレームずつ確認できます。開始と終了を含む範囲から、出力フレーム数で指定した2〜64枚を等間隔に取り出します。端数の時刻は3Dの密度を補間します。「リセット」で再生範囲を元に戻せます。</dd><dt>初期サイズ</dt><dd>バーストの元の1フレーム目のサイズです。90%なら最大サイズの90%から膨らみます。切り出し位置と区間末のフェードはそのままです。</dd><dt>区間末のフェード</dt><dd>選択区間の後ろ何％を使って透明にするか指定します。0%なら追加のフェードはかかりません。「フェードアウト」をオフにすると、区間末のフェードも含めて透明にする処理を止めます。グラフは元の全区間、秒数は出力区間を示します。</dd><dt>薄い煙から消す</dt><dd>「設定 → 広がり・消え方」で調整します。終盤と切り出し区間の区間末のフェードで、密度の低い部分を先に薄くします。3Dの煙を読み出す位置も少しずらし、縦横にそろった筋を目立ちにくくします。0%にすると従来のフェードになります。以前の設定ファイルは0%で開きます。</dd><dt>RGBAの調整</dt><dd>黒点以下を0、白点以上を1とし、その間にコントラストを適用します。ハイライトは明るい部分を滑らかに抽出します。RGBAマスクは4チャンネルを独立して保存します。RGBマスクとEXRはAを含みません。カラー＋αは煙の色と透明度を保存します。各マスクは倍率を掛ける前の値です。カーソルを重ねると数値を確認できます。「発光」はRをα、Gを陰影、Bを暖色の発光として合成した参考表示です。</dd><dt>ゲームでの使い方</dt><dd>RGB・RGBAマスクとEXRはsRGBをオフにして読み込みます。初期設定のGとBにはすでにαを掛けています。合成例は 背景 × (1 − R) ＋ 煙色 × G ＋ 発光色 × B です。PNG・TIFF・TGAは各チャンネルに指定したHDR倍率をシェーダーで掛けてください。EXRには倍率が含まれます。発光の色は書き込みません。</dd><dt>発生源と放出時間</dt><dd>インフローでは2コマ目から指定コマ数の間、発生源に煙を足します。放出を止めても、すでに出た煙は流れ続けます。幅・縦幅は画面に対する割合です。バーストは中央で1回だけ煙を出します。</dd><dt>位置と塊</dt><dd>「配置」で緑の発生源からオレンジの膨らみへ向かう流れを指定できます。番号をドラッグすると各塊の広がる先が変わります。点はTabで選び、矢印キーでも移動できます。位置は左下を0%とします。ガイドはシートに含まれません。</dd><dt>膨らみ方</dt><dd>塊は推定到達時刻に合わせて密度と渦を加える演出です。風・浮力や点の近さで、位置がずれたり塊が重なったりします。0個にするとこの演出を止めます。画面端の煙は隣のコマにはみ出さないよう薄くします。</dd><dt>流体・ノイズ</dt><dd>密度と速度を3D格子で計算します。自動計算をオフにすると、まとめて調整してから「再計算」を押せます。計算中は中止できます。格子を変えると細部や流れも変わります。長い区間を高精細で再計算すると、GPUメモリを5 GB以上使う場合があります。</dd><dt>噴出角度</dt><dd>「噴出角度」をオンにすると、風向きとは別に発生源での噴き出す向きを調整できます。上が0°、右が90°、左が−90°です。バーストでは初速に方向をつけ、インフローでは発生源の近くで流れを曲げます。膨らむ位置は変わりません。</dd><dt>風とノイズ</dt><dd>風向きは正面から見た向きです。四角の中をドラッグするか、横風と縦風の数値を変更します。風は煙全体を運び、密度と奥行きに応じて流れを変えます。乱流の模様はバリュー、パーリン、リッジ（筋）、ウォーリー（粒）の4種類です。</dd><dt>色の変化</dt><dd>「ルック → 色の変化」でグラデーションマップを使って暗部から明部に色を割り当て、Color over Lifetimeで時間に沿って色と不透明度を掛けます。時間の基準は選択範囲か全フレームです。煙の透明な部分は透明のままです。</dd><dt>時間・ライティング・画質</dt><dd>計算した立体の煙にすぐ反映されます。初期密度を上げると浮力にも影響します。見た目だけ濃くするには「画質」の「煙の濃さ」を上げます。スライダーをダブルクリックするとその値を初期化します。</dd><dt>プレビュー</dt><dd>Spaceで再生・停止、← →でコマ送り。下のグラフをドラッグしても移動できます。緑の線は放出期間（バーストでは拡大率）、オレンジの線は不透明度です。シート表示では、コマをクリックすると拡大します。</dd>
 <dt>シートをプレビュー</dt><dd>左上の「シート」で出力形式に合わせたプレビューを表示します。コマを押すとその位置のアニメーションに戻ります。EXRの明るさは画面表示用に調整します。</dd><dt>書き出し</dt><dd>左上から右へ、行ごとに並べます。割り切れないコマ数の余白は空です。PNG・TIFF・TGAは各チャンネル8ビットで、カラーはストレートα、RGB・RGBAマスクはリニア値です。TIFF・TGAは非圧縮です。EXRには倍率を含む値を非圧縮16ビット浮動小数点で保存します。再生fpsとガイドは含みません。</dd>
 <dt>設定を残す</dt><dd>設定をJSONで保存します。前のGPU版のJSONも読み込めます。GPUやドライバーによって煙の細部が異なることがあります。ブラウザーを閉じると、保存していない設定は失われます。</dd>
 </dl><button id="closeHelp">閉じる</button></dialog>
@@ -2562,9 +2613,10 @@ const english = {
   "バーストの元の1フレーム目のサイズです。90%なら最大サイズの90%から膨らみます。切り出し位置と区間末のフェードはそのままです。": "Sets the size of a burst on the first source frame. At 90%, the smoke starts at 90% of its maximum size. The range and end fade keep their current values.",
   "「設定 → 基本」で煙のタイプとルックを選べます。タイプを変えると流れと見た目が切り替わります。ルックだけを変えても流体の計算結果は変わりません。中央から広がる煙の最大サイズと広がる速さは「設定 → 広がり・消え方」で調整します。大きさが100%を超えると端の煙が切れる場合があります。": "Choose a smoke type and look under Settings → Basics. Smoke types change both motion and appearance. Looks change the appearance using the same simulation. To control the maximum size and expansion speed of a center burst, open Settings → Expansion & fade. Sizes above 100% can clip at the edges.",
   "「設定 → 広がり・消え方」で調整します。終盤と切り出し区間の区間末のフェードで、密度の低い部分を先に薄くします。3Dの煙を読み出す位置も少しずらし、縦横にそろった筋を目立ちにくくします。0%にすると従来のフェードになります。以前の設定ファイルは0%で開きます。": "Use Settings → Expansion & fade to remove the least dense parts first as the smoke dissipates or reaches the end of a trimmed range. The app also offsets the volume samples slightly to reduce grid lines. Set to 0% for the original fade. Older settings open at 0%.",
-  "総フレームは16〜192で変更できます。160フレームの先頭64コマを使うには、総フレーム160、開始1、終了64、出力8×8を選びます。総フレームを増やすとGPUメモリ使用量も増えます。初期設定では元の64フレーム目から透明です。範囲バーの白いつまみをドラッグすると範囲を変えずに1フレームずつ確認できます。開始と終了を含む範囲から、出力フレーム数で指定した2〜64枚を等間隔に取り出します。端数の時刻は3Dの密度を補間します。「リセット」で再生範囲を元に戻せます。": "Set Total to 16–192 frames. To export the first 64 frames of a 160-frame simulation, set Total to 160, Start to 1, End to 64 and output to 8×8. Longer simulations use more GPU memory. By default the range is 1–72. Source frame 64 and later are transparent. Drag the white playhead on the range bar to inspect each source frame without changing the range. Sample 2–64 output frames evenly across the range, including the start and end. The app interpolates 3D density at fractional frames. Use Reset beside the range bar to restore the full range.",
+  "タイムライン右下の数値に16〜192を入力するか、横の矢印で64・72・96を選ぶと、計算する長さが変わります。160フレームの先頭64コマを使うには、総フレーム160、開始1、終了64、出力8×8を選びます。総フレームを増やすとGPUメモリ使用量も増えます。初期設定では元の64フレーム目から透明です。範囲バーの白いつまみをドラッグすると範囲を変えずに1フレームずつ確認できます。開始と終了を含む範囲から、出力フレーム数で指定した2〜64枚を等間隔に取り出します。端数の時刻は3Dの密度を補間します。「リセット」で再生範囲を元に戻せます。": "Use the number at the bottom right of the timeline to set the simulation length. Enter 16–192 frames or choose 64, 72, or 96 from the dropdown. To export the first 64 frames of a 160-frame simulation, set Total to 160, Start to 1, End to 64 and output to 8×8. Longer simulations use more GPU memory. By default the range is 1–72. Source frame 64 and later are transparent. Drag the white playhead on the range bar to inspect each source frame without changing the range. Sample 2–64 output frames evenly across the range, including the start and end. The app interpolates 3D density at fractional frames. Use Reset beside the range bar to restore the full range.",
   "設定": "Settings",
-  "総フレーム": "Total",
+  "総フレーム": "Total frames",
+  "総フレームを選択": "Choose total frames",
   "計算する長さ（16〜192フレーム）": "Simulation length (16–192 frames)",
   "フェードアウト": "Fade out",
   "消えるフレーム": "Fade end frame",
@@ -3854,6 +3906,16 @@ function seek(f) {
   st.left = ((f % c) * 100) / c + '%';
   st.top = (Math.floor(f / c) * 100) / h + '%';
 }
+// Leave room for the editable last tick without removing any grid lines.
+let timelineWidth = 0;
+function fitTicks() {
+  for (const tick of document.querySelector('.ticks').children)
+    tick.hidden = timelineWidth * (1 - parseFloat(tick.style.left) / 100) < 68;
+}
+new ResizeObserver(([entry]) => {
+  timelineWidth = entry.contentRect.width;
+  fitTicks();
+}).observe($('timeline'));
 function curves() {
   const f = recipe.seq;
   const curve = (fn) =>
@@ -3875,7 +3937,6 @@ function curves() {
   const step = [2, 4, 5, 8, 10, 12, 16, 20, 24].find((n) => f / n <= 10);
   const list = [1];
   for (let n = step; n < f; n += step) if (n > 1 && n < f - step * 0.48) list.push(n);
-  list.push(f);
   for (const n of list) {
     const q = (n - 1) / (f - 1),
       b = document.createElement('span');
@@ -3884,7 +3945,8 @@ function curves() {
     ticks.appendChild(b);
     path += 'M' + 630 * q + ' 0v56';
   }
-  $('lines').setAttribute('d', path);
+  $('lines').setAttribute('d', path + 'M630 0v56');
+  fitTicks();
 }
 function setFps(v) {
   recipe.fps = v;
@@ -3927,6 +3989,7 @@ function controls() {
     trim.style.setProperty(k === 'from' ? '--in' : '--out', (100 * (r[k] - 1)) / (r.seq - 1) + '%');
   }
   $('seqNum').value = r.seq;
+  $('seqPreset').value = String(r.seq);
   $('fadeOut').checked = r.fadeOut;
   $('fadeEnd').max = r.seq;
   $('fadeEnd').value = fadeFrame(r);
@@ -3970,10 +4033,12 @@ function editCut(values, first = false) {
   changed();
   if (r.seq !== old) userChange(['seq']);
 }
-bindNumber($('seqNum'), () => recipe.seq, (seq) => {
+function setSequenceLength(seq) {
   const to = recipe.to === recipe.seq ? seq : Math.min(recipe.to, seq);
   editCut({ seq, from: Math.min(recipe.from, to - 1), to });
-}, 16, 192);
+}
+bindNumber($('seqNum'), () => recipe.seq, setSequenceLength, 16, 192);
+$('seqPreset').onchange = (e) => setSequenceLength(Number(e.target.value));
 $('fadeOut').onchange = (e) => editCut({ fadeOut: e.target.checked });
 bindNumber($('fadeStart'), () => Math.round(1 + fadeOnset(recipe) * (recipe.seq - 1)),
   (n) => editCut({ fadeStart: n }), 1, 191);
