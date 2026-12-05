@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DAXzAB0hSLUHXDXjlqMQ9HzaWfzLEE7H+DWv0b6e+lM='; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9YrVdG3drww5WBGI/8Ou7OejzlFoDS9sU2IGtbrH7VI='; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smoke Studio | Smoke VFX Texture Simulator</title>
 <meta name="description" content="WebGPUで3Dの煙を作り、ゲーム用の透過テクスチャシートとRGBマスクを書き出すツールです。">
@@ -2101,7 +2101,7 @@ html[lang="en"] #time .adjustment label {
 <div class="mode" role="group" aria-label="表示">
 <button id="oneBtn" aria-pressed="true"><i data-icon="film"></i>アニメーション</button>
 <button id="manyBtn" aria-pressed="false"><i data-icon="gridIcon"></i>シート</button></div>
-<button type="button" id="editBtn" aria-pressed="false" title="発生源と塊の位置を動かす"><i data-icon="moveIcon"></i>配置</button><div id="views" role="group" aria-label="チャンネル表示"><button data-view="smoke" title="ルックを反映した煙の色と透明度">カラー＋α</button><button data-view="rgb" title="RGBマスク（EXRでは倍率を反映して表示）">RGB</button><button data-view="rgba" title="RGBマスクをAで合成">RGBA</button><button data-view="R" data-key="R" title="Rマスク">R</button><button data-view="G" data-key="G" title="Gマスク">G</button><button data-view="B" data-key="B" title="Bマスク">B</button><button data-view="A" data-key="A" title="Aマスク">A</button><button data-view="glow" title="Rをα、Gを陰影、Bを発光に使用">発光</button><button data-view="split" title="R・G・B・Aを一度に表示">分割</button></div><div class="swatches" role="group" aria-label="プレビュー背景">
+<button type="button" id="editBtn" aria-pressed="false" title="発生源と塊の位置を動かす"><i data-icon="moveIcon"></i>配置</button><div id="views" role="group" aria-label="チャンネル表示"><button data-view="smoke" title="ルックを反映した煙の色と透明度">合成</button><button data-view="rgb" title="RGBAタブのRGBを表示（EXRは倍率を反映）">RGB</button><button data-view="rgba" title="RGBAタブのRGBをAの不透明度で表示">RGBA</button><button data-view="R" data-key="R" title="Rマスク">R</button><button data-view="G" data-key="G" title="Gマスク">G</button><button data-view="B" data-key="B" title="Bマスク">B</button><button data-view="A" data-key="A" title="Aマスク">A</button><button data-view="glow" title="Rをα、Gを陰影、Bを発光に使用">発光</button><button data-view="split" title="R・G・B・Aを一度に表示">分割</button></div><div class="swatches" role="group" aria-label="プレビュー背景">
 <span>背景</span><button data-bg="0" aria-label="暗色" title="暗色" aria-pressed="true"></button>
 <button data-bg="1" aria-label="明色" title="明色" aria-pressed="false"></button>
 <button data-bg="2" aria-label="市松模様" title="市松模様" aria-pressed="false"></button>
@@ -2317,7 +2317,7 @@ html[lang="en"] #time .adjustment label {
  </div>
 
 <div id="output">
-<div class="row" id="formats"><select id="format" aria-label="書き出し形式"></select>
+<div class="row" id="formats"><select id="format" aria-label="書き出し形式"><optgroup id="compositeFormats" label="合成"></optgroup><optgroup id="channelFormats" label="チャンネル"></optgroup></select>
 <select id="tile" title="1コマのサイズ" aria-label="1コマのサイズ"><option value="512">512 × 512 px</option><option value="256">256 × 256 px</option><option value="128">128 × 128 px</option><option value="64">64 × 64 px</option></select></div>
 <div class="row specs"><span id="layout"></span><output id="dims">4096 × 4096 px</output></div>
 <button id="download" disabled><i data-icon="export"></i>書き出し</button>
@@ -2327,8 +2327,8 @@ html[lang="en"] #time .adjustment label {
 <dialog id="help"><h2>使い方</h2>
 <dl>
 <dt>動作環境</dt><dd>端末のGPUをWebGPU経由で使います。CPUに切り替えて煙を計算する機能はありません。<ul><li>NVIDIA GeForce：RTX 3060 Ti（Windows版Edge）で確認済み</li><li>AMD Radeon、Intel Arc・内蔵GPU、Apple GPU：WebGPU対応の構成が必要です。本ツールでの実機確認は未実施です。</li></ul>OS・ドライバー・ブラウザーによって動作が異なります。PC版EdgeまたはChromeでハードウェアアクセラレーションを有効にしてください。内蔵GPUや計算が重い環境では「軽量 96³」から試してください。</dd>
-<dt>煙のタイプとルック</dt><dd>「設定 → 基本」で煙のタイプとルックを選べます。タイプを変えると流れと見た目が切り替わります。ルックだけを変えても流体の計算結果は変わりません。中央から広がる煙の最大サイズと広がる速さは「設定 → 広がり・消え方」で調整します。大きさが100%を超えると端の煙が切れる場合があります。</dd><dt>再生・出力フレーム</dt><dd>タイムライン右下の数値に16〜192を入力するか、横の矢印で64・72・96を選ぶと、計算する長さが変わります。160フレームの先頭64コマを使うには、総フレーム160、開始1、終了64、出力8×8を選びます。総フレームを増やすとGPUメモリ使用量も増えます。初期設定では元の64フレーム目から透明です。範囲バーの白いつまみをドラッグすると範囲を変えずに1フレームずつ確認できます。開始と終了を含む範囲から、出力フレーム数で指定した2〜64枚を等間隔に取り出します。端数の時刻は3Dの密度を補間します。「終了」の右の「リセット」で出力範囲だけを全区間に戻せます。</dd><dt>初期サイズ</dt><dd>バーストの元の1フレーム目のサイズです。90%なら最大サイズの90%から膨らみます。切り出し位置と区間末のフェードはそのままです。</dd><dt>区間末のフェード</dt><dd>選択区間の後ろ何％を使って透明にするか指定します。0%なら追加のフェードはかかりません。「フェードアウト」をオフにすると、区間末のフェードも含めて透明にする処理を止めます。グラフは元の全区間、秒数は出力区間を示します。</dd><dt>薄い煙から消す</dt><dd>「設定 → 広がり・消え方」で調整します。終盤と切り出し区間の区間末のフェードで、密度の低い部分を先に薄くします。3Dの煙を読み出す位置も少しずらし、縦横にそろった筋を目立ちにくくします。0%にすると従来のフェードになります。以前の設定ファイルは0%で開きます。</dd><dt>RGBAの調整</dt><dd>黒点以下を0、白点以上を1とし、その間にコントラストを適用します。ハイライトは明るい部分を滑らかに抽出します。RGBAマスクは4チャンネルを独立して保存します。RGBマスクとEXRはAを含みません。カラー＋αは煙の色と透明度を保存します。各マスクは倍率を掛ける前の値です。カーソルを重ねると数値を確認できます。「発光」はRをα、Gを陰影、Bを暖色の発光として合成した参考表示です。</dd><dt>ゲームでの使い方</dt><dd>RGB・RGBAマスクとEXRはsRGBをオフにして読み込みます。初期設定のGとBにはすでにαを掛けています。合成例は 背景 × (1 − R) ＋ 煙色 × G ＋ 発光色 × B です。PNG・TIFF・TGAは各チャンネルに指定したHDR倍率をシェーダーで掛けてください。EXRには倍率が含まれます。発光の色は書き込みません。</dd><dt>発生源と放出時間</dt><dd>インフローでは2コマ目から指定コマ数の間、発生源に煙を足します。放出を止めても、すでに出た煙は流れ続けます。幅・縦幅は画面に対する割合です。バーストは中央で1回だけ煙を出します。</dd><dt>位置と塊</dt><dd>「配置」で緑の発生源からオレンジの膨らみへ向かう流れを指定できます。番号をドラッグすると各塊の広がる先が変わります。点はTabで選び、矢印キーでも移動できます。位置は左下を0%とします。ガイドはシートに含まれません。</dd><dt>膨らみ方</dt><dd>塊は推定到達時刻に合わせて密度と渦を加える演出です。風・浮力や点の近さで、位置がずれたり塊が重なったりします。0個にするとこの演出を止めます。画面端の煙は隣のコマにはみ出さないよう薄くします。</dd><dt>流体・ノイズ</dt><dd>密度と速度を3D格子で計算します。自動計算をオフにすると、まとめて調整してから「再計算」を押せます。計算中は中止できます。格子を変えると細部や流れも変わります。長い区間を高精細で再計算すると、GPUメモリを5 GB以上使う場合があります。</dd><dt>噴出角度</dt><dd>「噴出角度」をオンにすると、風向きとは別に発生源での噴き出す向きを調整できます。上が0°、右が90°、左が−90°です。バーストでは初速に方向をつけ、インフローでは発生源の近くで流れを曲げます。膨らむ位置は変わりません。</dd><dt>風とノイズ</dt><dd>風向きは正面から見た向きです。四角の中をドラッグするか、横風と縦風の数値を変更します。風は煙全体を運び、密度と奥行きに応じて流れを変えます。乱流の模様はバリュー、パーリン、リッジ（筋）、ウォーリー（粒）の4種類です。</dd><dt>色の変化</dt><dd>「ルック → 色の変化」でグラデーションマップを使って暗部から明部に色を割り当て、Color over Lifetimeで時間に沿って色と不透明度を掛けます。時間の基準は選択範囲か全フレームです。煙の透明な部分は透明のままです。</dd><dt>時間・ライティング・画質</dt><dd>計算した立体の煙にすぐ反映されます。初期密度を上げると浮力にも影響します。見た目だけ濃くするには「画質」の「煙の濃さ」を上げます。スライダーをダブルクリックするとその値を初期化します。</dd><dt>プレビュー</dt><dd>Spaceで再生・停止、← →でコマ送り。下のグラフをドラッグしても移動できます。緑の線は放出期間（バーストでは拡大率）、オレンジの線は不透明度です。シート表示では、コマをクリックすると拡大します。</dd>
-<dt>シートをプレビュー</dt><dd>「カラー＋α」ではルックを反映した色と透明度を確認できます。「シート」に切り替えても選んだビューは変わりません。保存するチャンネルは右下の書き出し形式で決まります。コマを押すとその位置のアニメーションに戻ります。EXRの明るさは画面表示用に調整します。</dd><dt>書き出し</dt><dd>左上から右へ、行ごとに並べます。割り切れないコマ数の余白は空です。PNG・TIFF・TGAは各チャンネル8ビットで、カラーはストレートα、RGB・RGBAマスクはリニア値です。TIFF・TGAは非圧縮です。EXRには倍率を含む値を非圧縮16ビット浮動小数点で保存します。再生fpsとガイドは含みません。</dd>
+<dt>煙のタイプとルック</dt><dd>「設定 → 基本」で煙のタイプとルックを選べます。タイプを変えると流れと見た目が切り替わります。ルックだけを変えても流体の計算結果は変わりません。中央から広がる煙の最大サイズと広がる速さは「設定 → 広がり・消え方」で調整します。大きさが100%を超えると端の煙が切れる場合があります。</dd><dt>再生・出力フレーム</dt><dd>タイムライン右下の数値に16〜192を入力するか、横の矢印で64・72・96を選ぶと、計算する長さが変わります。160フレームの先頭64コマを使うには、総フレーム160、開始1、終了64、出力8×8を選びます。総フレームを増やすとGPUメモリ使用量も増えます。初期設定では元の64フレーム目から透明です。範囲バーの白いつまみをドラッグすると範囲を変えずに1フレームずつ確認できます。開始と終了を含む範囲から、出力フレーム数で指定した2〜64枚を等間隔に取り出します。端数の時刻は3Dの密度を補間します。「終了」の右の「リセット」で出力範囲だけを全区間に戻せます。</dd><dt>初期サイズ</dt><dd>バーストの元の1フレーム目のサイズです。90%なら最大サイズの90%から膨らみます。切り出し位置と区間末のフェードはそのままです。</dd><dt>区間末のフェード</dt><dd>選択区間の後ろ何％を使って透明にするか指定します。0%なら追加のフェードはかかりません。「フェードアウト」をオフにすると、区間末のフェードも含めて透明にする処理を止めます。グラフは元の全区間、秒数は出力区間を示します。</dd><dt>薄い煙から消す</dt><dd>「設定 → 広がり・消え方」で調整します。終盤と切り出し区間の区間末のフェードで、密度の低い部分を先に薄くします。3Dの煙を読み出す位置も少しずらし、縦横にそろった筋を目立ちにくくします。0%にすると従来のフェードになります。以前の設定ファイルは0%で開きます。</dd><dt>RGBAの調整</dt><dd>黒点以下を0、白点以上を1とし、その間にコントラストを適用します。ハイライトは明るい部分を滑らかに抽出します。「合成」は煙の色と透明度を保存します。「チャンネル」はRGBAタブで割り当てた値を保存します。RGBA PNGではAが画像の不透明度になります。RGBとEXRはAを含みません。各マスクは倍率を掛ける前の値です。カーソルを重ねると数値を確認できます。「発光」はRをα、Gを陰影、Bを暖色の発光として合成した参考表示です。</dd><dt>ゲームでの使い方</dt><dd>RGB・RGBAマスクとEXRはsRGBをオフにして読み込みます。初期設定のGとBにはすでにαを掛けています。合成例は 背景 × (1 − R) ＋ 煙色 × G ＋ 発光色 × B です。PNG・TIFF・TGAは各チャンネルに指定したHDR倍率をシェーダーで掛けてください。EXRには倍率が含まれます。発光の色は書き込みません。</dd><dt>発生源と放出時間</dt><dd>インフローでは2コマ目から指定コマ数の間、発生源に煙を足します。放出を止めても、すでに出た煙は流れ続けます。幅・縦幅は画面に対する割合です。バーストは中央で1回だけ煙を出します。</dd><dt>位置と塊</dt><dd>「配置」で緑の発生源からオレンジの膨らみへ向かう流れを指定できます。番号をドラッグすると各塊の広がる先が変わります。点はTabで選び、矢印キーでも移動できます。位置は左下を0%とします。ガイドはシートに含まれません。</dd><dt>膨らみ方</dt><dd>塊は推定到達時刻に合わせて密度と渦を加える演出です。風・浮力や点の近さで、位置がずれたり塊が重なったりします。0個にするとこの演出を止めます。画面端の煙は隣のコマにはみ出さないよう薄くします。</dd><dt>流体・ノイズ</dt><dd>密度と速度を3D格子で計算します。自動計算をオフにすると、まとめて調整してから「再計算」を押せます。計算中は中止できます。格子を変えると細部や流れも変わります。長い区間を高精細で再計算すると、GPUメモリを5 GB以上使う場合があります。</dd><dt>噴出角度</dt><dd>「噴出角度」をオンにすると、風向きとは別に発生源での噴き出す向きを調整できます。上が0°、右が90°、左が−90°です。バーストでは初速に方向をつけ、インフローでは発生源の近くで流れを曲げます。膨らむ位置は変わりません。</dd><dt>風とノイズ</dt><dd>風向きは正面から見た向きです。四角の中をドラッグするか、横風と縦風の数値を変更します。風は煙全体を運び、密度と奥行きに応じて流れを変えます。乱流の模様はバリュー、パーリン、リッジ（筋）、ウォーリー（粒）の4種類です。</dd><dt>色の変化</dt><dd>「ルック → 色の変化」でグラデーションマップを使って暗部から明部に色を割り当て、Color over Lifetimeで時間に沿って色と不透明度を掛けます。時間の基準は選択範囲か全フレームです。煙の透明な部分は透明のままです。</dd><dt>時間・ライティング・画質</dt><dd>計算した立体の煙にすぐ反映されます。初期密度を上げると浮力にも影響します。見た目だけ濃くするには「画質」の「煙の濃さ」を上げます。スライダーをダブルクリックするとその値を初期化します。</dd><dt>プレビュー</dt><dd>Spaceで再生・停止、← →でコマ送り。下のグラフをドラッグしても移動できます。緑の線は放出期間（バーストでは拡大率）、オレンジの線は不透明度です。シート表示では、コマをクリックすると拡大します。</dd>
+<dt>シートをプレビュー</dt><dd>「合成」ではルックを反映した色と透明度を確認できます。「シート」に切り替えても選んだビューは変わりません。保存するチャンネルは右下の書き出し形式で決まります。コマを押すとその位置のアニメーションに戻ります。EXRの明るさは画面表示用に調整します。</dd><dt>書き出し</dt><dd>左上から右へ、行ごとに並べます。割り切れないコマ数の余白は空です。PNG・TIFF・TGAは各チャンネル8ビットで、カラーはストレートα、RGB・RGBAマスクはリニア値です。TIFF・TGAは非圧縮です。EXRには倍率を含む値を非圧縮16ビット浮動小数点で保存します。再生fpsとガイドは含みません。</dd>
 <dt>設定を残す</dt><dd>設定をJSONで保存します。前のGPU版のJSONも読み込めます。GPUやドライバーによって煙の細部が異なることがあります。ブラウザーを閉じると、保存していない設定は失われます。</dd>
 </dl><button id="closeHelp">閉じる</button></dialog>
 <dialog id="job"><h2>透過PNGを書き出し中</h2><progress max="100" value="0"></progress><button id="abort">キャンセル</button></dialog>
@@ -2359,7 +2359,8 @@ const english = {
   "発生源と塊の位置を動かす": "Move the emitter and puffs",
   "配置": "Place",
   "チャンネル表示": "Channel view",
-  "カラー＋α": "Color + α",
+  "合成": "Composite",
+  "チャンネル": "Channels",
   "ルックを反映した煙の色と透明度": "Smoke color and opacity with the current look",
   "出力範囲": "Export range",
   "元のアニメーションから書き出す区間": "Range of source frames to export",
@@ -2368,17 +2369,14 @@ const english = {
   "シートに並べるコマ数": "Number of frames on the sheet",
   "出力開始フレーム": "First frame of the export range",
   "出力終了フレーム": "Last frame of the export range",
-  "RGBマスク（EXRでは倍率を反映して表示）": "RGB masks (EXR shows tone-mapped values with gain)",
+  "RGBAタブのRGBを表示（EXRは倍率を反映）": "Show assigned RGB values (EXR includes gain and tone mapping)",
   "煙": "Smoke",
   "倍率を掛ける前のRGBマスク": "RGB masks before HDR gain",
-  "RGBAマスクを保存します。": "Exports all four masks.",
+  "割り当てたRGBAを保存します。": "Exports the assigned RGBA values.",
   "RGBのみ保存します。Aの設定は残ります。": "Exports RGB only. A settings are retained.",
-  "煙の色と透明度を保存します。割り当てを使うにはマスク形式を選んでください。": "Exports smoke color and opacity. Choose a mask format to use your channel assignments.",
+  "合成を書き出します。割り当てを使うには「チャンネル」から形式を選んでください。": "Exports the composite. To export your assignments, choose a format under Channels.",
   "Aマスク": "Alpha mask",
-  "RGBマスクをAで合成": "Composite RGB masks with A",
-  "RGBAマスク PNG": "RGBA mask PNG",
-  "RGBAマスク TIFF": "RGBA mask TIFF",
-  "RGBAマスク TGA": "RGBA mask TGA",
+  "RGBAタブのRGBをAの不透明度で表示": "Show assigned RGB values with A as opacity",
   "Rマスク": "Red mask",
   "Gマスク": "Green mask",
   "Bマスク": "Blue mask",
@@ -2513,7 +2511,7 @@ const english = {
   "選択区間の後ろ何％を使って透明にするか指定します。0%なら追加のフェードはかかりません。「フェードアウト」をオフにすると、区間末のフェードも含めて透明にする処理を止めます。グラフは元の全区間、秒数は出力区間を示します。": "Fade to transparent over this percentage of the selected range. At 0%, the source fade applies by itself. Disable Fade out to bypass both fades. The graph shows the entire source. The duration reflects the output range.",
   "薄い煙から消す": "Fade thin smoke",
   "RGBAの調整": "RGBA controls",
-  "黒点以下を0、白点以上を1とし、その間にコントラストを適用します。ハイライトは明るい部分を滑らかに抽出します。RGBAマスクは4チャンネルを独立して保存します。RGBマスクとEXRはAを含みません。カラー＋αは煙の色と透明度を保存します。各マスクは倍率を掛ける前の値です。カーソルを重ねると数値を確認できます。「発光」はRをα、Gを陰影、Bを暖色の発光として合成した参考表示です。": "RGBA masks export four independent channels. RGB masks and EXR omit A. Color + alpha uses smoke color and opacity. Values at or below the black point become 0. Values at or above the white point become 1. Contrast shapes the values in between. Highlights isolate bright regions with a smooth falloff. R, G, and B show the masks before HDR gain. Hover for pixel values. Glow previews R as alpha, G as shading, and B as warm emission.",
+  "黒点以下を0、白点以上を1とし、その間にコントラストを適用します。ハイライトは明るい部分を滑らかに抽出します。「合成」は煙の色と透明度を保存します。「チャンネル」はRGBAタブで割り当てた値を保存します。RGBA PNGではAが画像の不透明度になります。RGBとEXRはAを含みません。各マスクは倍率を掛ける前の値です。カーソルを重ねると数値を確認できます。「発光」はRをα、Gを陰影、Bを暖色の発光として合成した参考表示です。": "Composite saves the smoke color and opacity. Channels saves the values assigned in the RGBA tab. In RGBA PNG, A is the image opacity. RGB and EXR omit A. Values at or below the black point become 0. Values at or above the white point become 1. Contrast shapes the values in between. Highlights isolate bright regions with a smooth falloff. R, G, and B show the masks before HDR gain. Hover for pixel values. Glow previews R as alpha, G as shading, and B as warm emission.",
   "ゲームでの使い方": "Using sheets in a game",
   "RGB・RGBAマスクとEXRはsRGBをオフにして読み込みます。初期設定のGとBにはすでにαを掛けています。合成例は 背景 × (1 − R) ＋ 煙色 × G ＋ 発光色 × B です。PNG・TIFF・TGAは各チャンネルに指定したHDR倍率をシェーダーで掛けてください。EXRには倍率が含まれます。発光の色は書き込みません。": "Import RGB and RGBA masks and EXR with sRGB disabled. By default G and B already include alpha. For example, composite with background × (1 − R) + smoke color × G + glow color × B. Apply per-channel HDR gain in your shader for PNG, TIFF, and TGA. EXR includes the gain. Choose the glow color in your shader.",
   "発生源と放出時間": "Emitter and duration",
@@ -2581,12 +2579,9 @@ const english = {
   "ガンマ": "Gamma",
   "ぼかし・鮮明度": "Softness / sharpness",
   "粒子感": "Image grain",
-  "カラー＋α PNG": "Color + alpha PNG",
-  "カラー＋α TIFF": "Color + alpha TIFF",
-  "カラー＋α TGA": "Color + alpha TGA",
-  "RGBマスク PNG": "RGB mask PNG",
-  "RGBマスク TIFF": "RGB mask TIFF",
-  "RGBマスク TGA": "RGB mask TGA",
+  "透過PNG": "Transparent PNG",
+  "透過TIFF": "Transparent TIFF",
+  "透過TGA": "Transparent TGA",
   "不透明度 α": "Opacity α",
   "陰影 × α": "Shading × α",
   "ハイライト × α": "Highlights × α",
@@ -2643,7 +2638,7 @@ const english = {
   "　余白{extra}": " · {extra} empty",
   "シートをプレビュー": "Preview sheet",
   "HDR表示を調整": "Tone-mapped HDR preview",
-  "「カラー＋α」ではルックを反映した色と透明度を確認できます。「シート」に切り替えても選んだビューは変わりません。保存するチャンネルは右下の書き出し形式で決まります。コマを押すとその位置のアニメーションに戻ります。EXRの明るさは画面表示用に調整します。": "Color + α shows the smoke color and opacity with the current look. Sheet keeps the selected view. The export format determines which channels are saved. Click a tile to return to its animation frame. EXR preview uses tone mapping.",
+  "「合成」ではルックを反映した色と透明度を確認できます。「シート」に切り替えても選んだビューは変わりません。保存するチャンネルは右下の書き出し形式で決まります。コマを押すとその位置のアニメーションに戻ります。EXRの明るさは画面表示用に調整します。": "Composite shows the smoke color and opacity with the current look. Sheet keeps the selected view. The export format determines which channels are saved. Click a tile to return to its animation frame. EXR preview uses tone mapping.",
   "WebGPU対応のGPUが必要です。PCのEdgeかChromeで、ハードウェアアクセラレーションを有効にして開いてください。": "A WebGPU-capable GPU is required. Enable hardware acceleration in desktop Edge or Chrome.",
   "GPUとの接続が切れました。設定を保存し、再読込して格子を小さくしてください。": "GPU connection lost. Save your settings, reload the page, and choose a smaller grid.",
   "GPUエラー。設定を保存してページを再読込してください。": "GPU error. Save your settings and reload the page.",
@@ -2692,6 +2687,8 @@ function bindLabels(root) {
         );
     }
   };
+  for (const group of root.querySelectorAll('optgroup[label]'))
+    bind(group.label, (text) => (group.label = text));
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const text = node;
@@ -2748,15 +2745,15 @@ const errorMessages = [
 'use strict';
 // Keep color/data/exr stable for Smoke Studio v4 recipe compatibility.
 const formats = Object.freeze({
-  color: { label: 'カラー＋α PNG', ext: 'png', channels: 4 },
-  colorTiff: { label: 'カラー＋α TIFF', ext: 'tiff', channels: 4 },
-  colorTga: { label: 'カラー＋α TGA', ext: 'tga', channels: 4 },
-  data: { label: 'RGBマスク PNG', ext: 'png', channels: 3 },
-  dataTiff: { label: 'RGBマスク TIFF', ext: 'tiff', channels: 3 },
-  dataTga: { label: 'RGBマスク TGA', ext: 'tga', channels: 3 },
-  rgba: { label: 'RGBAマスク PNG', ext: 'png', channels: 4, packed: true },
-  rgbaTiff: { label: 'RGBAマスク TIFF', ext: 'tiff', channels: 4, packed: true },
-  rgbaTga: { label: 'RGBAマスク TGA', ext: 'tga', channels: 4, packed: true },
+  color: { label: '透過PNG', ext: 'png', channels: 4 },
+  colorTiff: { label: '透過TIFF', ext: 'tiff', channels: 4 },
+  colorTga: { label: '透過TGA', ext: 'tga', channels: 4 },
+  data: { label: 'RGB PNG', ext: 'png', channels: 3 },
+  dataTiff: { label: 'RGB TIFF', ext: 'tiff', channels: 3 },
+  dataTga: { label: 'RGB TGA', ext: 'tga', channels: 3 },
+  rgba: { label: 'RGBA PNG', ext: 'png', channels: 4, packed: true },
+  rgbaTiff: { label: 'RGBA TIFF', ext: 'tiff', channels: 4, packed: true },
+  rgbaTga: { label: 'RGBA TGA', ext: 'tga', channels: 4, packed: true },
   exr: { label: 'RGB HDR EXR', ext: 'exr', channels: 3 },
 });
 
@@ -3994,7 +3991,10 @@ function setFps(v) {
   $('length').textContent = tr('{seconds} 秒', { seconds: (recipe.frames / v).toFixed(2) });
   syncTime();
 }
-for (const [key, f] of Object.entries(formats)) $('format').add(new Option(f.label, key));
+for (const [key, f] of Object.entries(formats)) {
+  const group = f.channels === 4 && !f.packed ? 'compositeFormats' : 'channelFormats';
+  $(group).append(new Option(f.label, key));
+}
 function specs() {
   const r = recipe,
     w = columns(r),
@@ -4599,7 +4599,7 @@ const channelKeys = ['black', 'white', 'power', 'gain'];
 function channelPanel() {
   const ch = recipe.ch[editing];
   const f = formats[recipe.format];
-  const message = tr(f.packed ? 'RGBAマスクを保存します。' : f.channels === 3 ? 'RGBのみ保存します。Aの設定は残ります。' : '煙の色と透明度を保存します。割り当てを使うにはマスク形式を選んでください。');
+  const message = tr(f.packed ? '割り当てたRGBAを保存します。' : f.channels === 3 ? 'RGBのみ保存します。Aの設定は残ります。' : '合成を書き出します。割り当てを使うには「チャンネル」から形式を選んでください。');
   if ($('maskStatus').textContent !== message) $('maskStatus').textContent = message;
   $('gain').disabled = $('gainValue').disabled = editing === 3;
   $('mapTitle').textContent = tr('{channel} に入れる値', { channel: 'RGBA'[editing] });
