@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bPAoiDcAl+YmdwtgAuDySkk3L6i6jIoCvnUjS2YkJIY='; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WIIfN8rKA81c1gLb2n2LTRFz606pLA3NU01RTpMQ7vA='; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smoke Studio | Smoke VFX Texture Simulator</title>
 <meta name="description" content="WebGPUで3Dの煙を作り、ゲーム用の透過テクスチャシートとRGBマスクを書き出すツールです。">
@@ -2292,12 +2292,12 @@ html[lang="en"] #time .adjustment label {
       <p>オフにすると区間末のフェードも止まり、煙の濃さは流体の変化に従います。</p>
       <div class="fadeControl pair">
         <span>元のフレーム番号</span>
-        <label>薄れ始め <input id="fadeStart" type="number" min="1"></label>
-        <label>完全に消える <input id="fadeEnd" type="number" min="2"></label>
+        <label>Fade Start <input id="fadeStart" type="number" min="1"></label>
+        <label>Fade End <input id="fadeEnd" type="number" min="2"></label>
         <div id="fadeRange">
           <div class="fadeTrack">
-            <button type="button" id="fadeStartHandle" role="slider" aria-label="フェード開始"></button>
-            <button type="button" id="fadeEndHandle" role="slider" aria-label="フェード終了"></button>
+            <button type="button" id="fadeStartHandle" role="slider" aria-label="Fade Start"></button>
+            <button type="button" id="fadeEndHandle" role="slider" aria-label="Fade End"></button>
           </div>
         </div>
       </div>
@@ -2476,10 +2476,6 @@ const english = {
   "煙の濃淡": "Smoke opacity",
   "不透明度100%で元の濃さを保ちます。輪郭の薄れは1.00×が標準、0でオフです。": "100% opacity retains the original density. Edge thinning is standard at 1.00× and off at 0.",
   "元のフレーム番号": "Source frames",
-  "フェード開始": "Fade start",
-  "フェード終了": "Fade end",
-  "薄れ始め": "Fade starts",
-  "完全に消える": "Fully transparent",
   "薄れる速さは1.00×が標準です。「薄い煙から消す」は0%で均一、100%で薄い部分を最も強く消します。": "Fade speed is standard at 1.00×. Fade thin smoke is uniform at 0% and strongest in thin regions at 100%.",
   "選択範囲の末尾に追加するフェードです。0%でオフ。": "Adds a fade over the end of the selected range. 0% turns it off.",
   "選択範囲の最後の{value}%（元の{start}〜{end}フレーム）で透明にします。": "Fades over the last {value}% of the selection (source frames {start}–{end}).",
