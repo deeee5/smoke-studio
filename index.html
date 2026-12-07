@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-M0TiG9aToeb1HzjKfcy9iNjKN/pDu68N4xDbYkb9Qvg='; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bPAoiDcAl+YmdwtgAuDySkk3L6i6jIoCvnUjS2YkJIY='; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smoke Studio | Smoke VFX Texture Simulator</title>
 <meta name="description" content="WebGPUで3Dの煙を作り、ゲーム用の透過テクスチャシートとRGBマスクを書き出すツールです。">
@@ -2070,6 +2070,40 @@ html[lang="en"] #time .adjustment label {
 #fadeOut { accent-color: var(--peach); margin: 0; }
 .fadeControl > span { width:100%; font-size: 12px; color: var(--muted); }
 .fadeControl input[type=number] { color: var(--peach); }
+#fadeRange {
+  flex: 0 0 100%;
+  padding: 12px 14px;
+  touch-action: none;
+  cursor: pointer;
+}
+.fadeTrack {
+  position: relative;
+  height: 5px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--line) var(--start), var(--peach) var(--start) var(--end), var(--line) var(--end));
+}
+.fadeTrack button {
+  position: absolute;
+  top: 50%;
+  width: 13px;
+  height: 21px;
+  padding: 0;
+  border: 2px solid var(--peach);
+  background: #30251e;
+  cursor: ew-resize;
+}
+#fadeStartHandle {
+  left: var(--start);
+  transform: translate(-100%, -50%);
+  border-radius: 5px 2px 2px 5px;
+}
+#fadeEndHandle {
+  left: var(--end);
+  transform: translateY(-50%);
+  border-radius: 2px 5px 5px 2px;
+}
+.fadeTrack button:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+#fadeRange:has(button:disabled) { opacity: .4; cursor: default; }
 #time #cutFields, #time #smokeAmount, #time .sliders { display: grid; gap: 6px; }
 #time p { font-size: 12px; line-height: 1.55; }
 #tabs [data-page=time] { white-space: normal; }
@@ -2260,6 +2294,12 @@ html[lang="en"] #time .adjustment label {
         <span>元のフレーム番号</span>
         <label>薄れ始め <input id="fadeStart" type="number" min="1"></label>
         <label>完全に消える <input id="fadeEnd" type="number" min="2"></label>
+        <div id="fadeRange">
+          <div class="fadeTrack">
+            <button type="button" id="fadeStartHandle" role="slider" aria-label="フェード開始"></button>
+            <button type="button" id="fadeEndHandle" role="slider" aria-label="フェード終了"></button>
+          </div>
+        </div>
       </div>
       <div class="sliders"></div>
       <p>薄れる速さは1.00×が標準です。「薄い煙から消す」は0%で均一、100%で薄い部分を最も強く消します。</p>
@@ -2436,6 +2476,8 @@ const english = {
   "煙の濃淡": "Smoke opacity",
   "不透明度100%で元の濃さを保ちます。輪郭の薄れは1.00×が標準、0でオフです。": "100% opacity retains the original density. Edge thinning is standard at 1.00× and off at 0.",
   "元のフレーム番号": "Source frames",
+  "フェード開始": "Fade start",
+  "フェード終了": "Fade end",
   "薄れ始め": "Fade starts",
   "完全に消える": "Fully transparent",
   "薄れる速さは1.00×が標準です。「薄い煙から消す」は0%で均一、100%で薄い部分を最も強く消します。": "Fade speed is standard at 1.00×. Fade thin smoke is uniform at 0% and strongest in thin regions at 100%.",
@@ -4063,12 +4105,7 @@ function controls() {
   $('seqNum').value = r.seq;
   $('seqPreset').value = String(r.seq);
   $('fadeOut').checked = r.fadeOut;
-  $('fadeEnd').max = r.seq;
-  $('fadeEnd').value = fadeFrame(r);
-  $('fadeEnd').disabled = !r.fadeOut;
-  $('fadeStart').disabled = !r.fadeOut;
-  $('fadeStart').max = fadeFrame(r) - 1;
-  $('fadeStart').value = Math.round(1 + fadeOnset(r) * (r.seq - 1));
+  syncFadeRange();
   $('tailInfo').textContent = r.tail && r.fadeOut
     ? tr('選択範囲の最後の{value}%（元の{start}〜{end}フレーム）で透明にします。', {
         value: r.tail, start: +(r.to - (r.to - r.from) * r.tail / 100).toFixed(1), end: r.to,
@@ -4112,9 +4149,81 @@ function setSequenceLength(seq) {
 bindNumber($('seqNum'), () => recipe.seq, setSequenceLength, 16, 192);
 $('seqPreset').onchange = (e) => setSequenceLength(Number(e.target.value));
 $('fadeOut').onchange = (e) => editCut({ fadeOut: e.target.checked });
-bindNumber($('fadeStart'), () => Math.round(1 + fadeOnset(recipe) * (recipe.seq - 1)),
-  (n) => editCut({ fadeStart: n }), 1, 191);
-bindNumber($('fadeEnd'), () => fadeFrame(recipe), (n) => editCut({ fadeEnd: Math.min(n, recipe.seq) }), 2, 192);
+function fadeStartFrame() {
+  return Math.round(1 + fadeOnset(recipe) * (recipe.seq - 1));
+}
+function fadeBounds(key) {
+  return key === 'fadeStart' ? [1, fadeFrame(recipe) - 1] : [fadeStartFrame() + 1, recipe.seq];
+}
+function setFadeFrame(key, frame) {
+  const [min, max] = fadeBounds(key);
+  const value = Math.max(min, Math.min(max, frame));
+  const start = fadeStartFrame();
+  const end = fadeFrame(recipe);
+  if (value === (key === 'fadeStart' ? start : end)) return;
+  // Keep the visible start fixed when moving the end of a legacy percentage-based fade.
+  editCut(key === 'fadeStart' ? { fadeStart: value } : { fadeStart: start, fadeEnd: value });
+}
+function syncFadeRange() {
+  const range = $('fadeRange');
+  const start = fadeStartFrame();
+  const end = fadeFrame(recipe);
+  for (const [key, value, pos] of [['fadeStart', start, '--start'], ['fadeEnd', end, '--end']]) {
+    const [min, max] = fadeBounds(key);
+    const handle = $(key + 'Handle');
+    const field = $(key);
+    field.min = min;
+    field.max = max;
+    field.value = value;
+    handle.disabled = field.disabled = !recipe.fadeOut;
+    handle.setAttribute('aria-valuemin', min);
+    handle.setAttribute('aria-valuemax', max);
+    handle.setAttribute('aria-valuenow', value);
+    range.style.setProperty(pos, 100 * (value - 1) / (recipe.seq - 1) + '%');
+  }
+}
+for (const key of ['fadeStart', 'fadeEnd']) {
+  const current = () => key === 'fadeStart' ? fadeStartFrame() : fadeFrame(recipe);
+  bindNumber($(key), current, (value) => {
+    setFadeFrame(key, value);
+    $(key).value = current();
+  }, 1, 192);
+  $(key + 'Handle').onkeydown = (event) => {
+    const [min, max] = fadeBounds(key);
+    const frame = current();
+    const target = { Home: min, End: max, ArrowLeft: frame - 1, ArrowRight: frame + 1,
+      ArrowDown: frame - 1, ArrowUp: frame + 1, PageDown: frame - 10, PageUp: frame + 10 };
+    if (!Object.hasOwn(target, event.key)) return;
+    event.preventDefault();
+    setFadeFrame(key, target[event.key]);
+  };
+}
+const fadeRange = $('fadeRange');
+let fadeDrag = null;
+function frameAtFadePointer(event) {
+  const track = fadeRange.firstElementChild.getBoundingClientRect();
+  return 1 + (event.clientX - track.left) / track.width * (recipe.seq - 1);
+}
+fadeRange.onpointerdown = (event) => {
+  if (!recipe.fadeOut || event.button !== 0 || fadeDrag) return;
+  event.preventDefault();
+  const frame = frameAtFadePointer(event);
+  const start = fadeStartFrame(), end = fadeFrame(recipe);
+  const button = event.target.closest('button');
+  const useStart = button ? button.id === 'fadeStartHandle' : Math.abs(frame - start) <= Math.abs(frame - end);
+  const key = useStart ? 'fadeStart' : 'fadeEnd';
+  fadeDrag = { key, pointer: event.pointerId, offset: button ? (useStart ? start : end) - frame : 0 };
+  $(key + 'Handle').focus({ preventScroll: true });
+  fadeRange.setPointerCapture(event.pointerId);
+  if (!button) setFadeFrame(key, Math.round(frame));
+};
+fadeRange.onpointermove = (event) => {
+  if (recipe.fadeOut && fadeDrag?.pointer === event.pointerId)
+    setFadeFrame(fadeDrag.key, Math.round(frameAtFadePointer(event) + fadeDrag.offset));
+};
+fadeRange.onlostpointercapture = (event) => {
+  if (fadeDrag?.pointer === event.pointerId) fadeDrag = null;
+};
 for (const [id, lo, hi] of [
   ['from', 1, 191],
   ['to', 2, 192],
