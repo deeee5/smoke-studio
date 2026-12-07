@@ -43,9 +43,9 @@
   "speed": 100,
   "size": 100,
   "fade": 24,
-  "decay": 100,
+  "decay": 65,
   "breakup": 100,
-  "densityFade": 80,
+  "densityFade": 45,
   "opacity": 100,
   "az": -24,
   "elev": 29,
@@ -60,6 +60,8 @@
   "contrast": 118,
   "gamma": 100,
   "sharp": 55,
+  "glow": 48,
+  "coolEnd": 39,
   "grain": 0,
   "life": {
     "enabled": true,
@@ -70,24 +72,19 @@
         "opacity": 100
       },
       {
-        "at": 25,
-        "color": "#fff5e3",
+        "at": 18,
+        "color": "#ffffff",
         "opacity": 100
       },
       {
-        "at": 50,
-        "color": "#bb6952",
-        "opacity": 95
-      },
-      {
-        "at": 75,
-        "color": "#5d6981",
-        "opacity": 85
+        "at": 46,
+        "color": "#ffb17c",
+        "opacity": 100
       },
       {
         "at": 100,
-        "color": "#73717f",
-        "opacity": 72
+        "color": "#897a7a",
+        "opacity": 86
       }
     ],
     "full": true
@@ -132,10 +129,10 @@
   "seq": 72,
   "jetEnabled": false,
   "fadeOut": true,
-  "fadeEnd": 60,
-  "fadeStart": 28,
+  "fadeEnd": 70,
+  "fadeStart": 43,
   "from": 1,
-  "to": 60,
+  "to": 68,
   "frames": 64,
   "initial": 0,
   "tail": 0,

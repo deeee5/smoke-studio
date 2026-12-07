@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ltk6KBZG+oxd5aO1Ua4TSotuWdSNywHyeqGFQIVo0hs='; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-M0TiG9aToeb1HzjKfcy9iNjKN/pDu68N4xDbYkb9Qvg='; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smoke Studio | Smoke VFX Texture Simulator</title>
 <meta name="description" content="WebGPUで3Dの煙を作り、ゲーム用の透過テクスチャシートとRGBマスクを書き出すツールです。">
@@ -2314,7 +2314,7 @@ html[lang="en"] #time .adjustment label {
     <p>帯をクリックして色を追加し、つまみをドラッグして位置を調整します。各2〜8色まで設定できます。</p>
   </div>
   <div id="grade" class="pane peach" hidden><h2>濃さとフィルター <small>即時反映</small></h2>
-    <div class="sliders"></div><p>鮮明度を下げると輪郭がぼけます。「粒子感」は煙の流れに合わせて動く細かな濃淡です。</p>
+    <div class="sliders"></div><p>鮮明度を下げると輪郭がぼけます。「粒子感」は煙の流れに合わせて動く細かな濃淡です。</p><p>「光のにじみ」は明るい部分を周囲に広げます。「光が消えるコマ」はグラデーションマップで付けた色が暗い煙に戻るフレームです。0で無効。</p>
   </div>
  </div>
  <div id="simbar">
@@ -2596,6 +2596,9 @@ const english = {
   "コントラスト": "Contrast",
   "ガンマ": "Gamma",
   "ぼかし・鮮明度": "Softness / sharpness",
+  "光のにじみ": "Highlight bloom",
+  "光が消えるコマ": "Ember fade end",
+  "「光のにじみ」は明るい部分を周囲に広げます。「光が消えるコマ」はグラデーションマップで付けた色が暗い煙に戻るフレームです。0で無効。": "Bloom spreads bright highlights. Ember fade end sets the source frame where the gradient colors cool to dark smoke. Set it to 0 to disable cooling.",
   "粒子感": "Image grain",
   "透過PNG": "Transparent PNG",
   "透過TIFF": "Transparent TIFF",
@@ -2972,6 +2975,8 @@ const groups = {
     ['contrast', 'コントラスト', 20, 220, 100],
     ['gamma', 'ガンマ', 50, 200, 100, '×'],
     ['sharp', 'ぼかし・鮮明度', -100, 200, 0],
+    ['glow', '光のにじみ', 0, 100, 0],
+    ['coolEnd', '光が消えるコマ', 0, 192, 0, 'F'],
     ['grain', '粒子感', 0, 100, 0],
   ],
 };
@@ -3052,7 +3057,7 @@ function validate(obj) {
   // Legacy lighting types were center bursts with custom flow and light values.
   if (obj.type === 'ember' || obj.type === 'ice')
     obj = { ...obj, type: 'standard', look: obj.look === 'base' ? 'custom' : obj.look };
-  obj = { fadeOut: true, fadeStart: 0, fadeEnd: 0, ...obj };
+  obj = { glow: 0, coolEnd: 0, fadeOut: true, fadeStart: 0, fadeEnd: 0, ...obj };
   if (obj.jetAngle === undefined) obj.jetAngle = 0;
   if (obj.jetEnabled === undefined) obj.jetEnabled = false;
   if (typeof obj.jetEnabled !== 'boolean') throw Error();
@@ -3367,6 +3372,8 @@ function uniforms(r, i, fit = 1) {
     v.set([c.kind, c.black / 100, c.white / 100, c.power * 0.01], j === 3 ? 148 : 128 + j * 4);
     if (j < 3) v[140 + j] = c.gain;
   });
+  v[158] = r.glow / 100;
+  v[159] = r.coolEnd && r.palette.enabled ? (r.coolEnd === 1 ? 1 : Math.min(1, i / (r.coolEnd - 1))) : 0;
   v.set(lifeTint(t, r), 152);
   if (r.palette.enabled) {
     v[156] = r.palette.stops.length;
@@ -3397,7 +3404,7 @@ class Engine {
     const module = d.createShaderModule({ code: $('kernel').textContent });
     this.pipe = {};
     await Promise.all(
-      'generate init advect correct vort forces divergence solve project pack shade ray finish'
+      'generate init advect correct vort forces divergence solve project pack shade ray sparks spreadX spreadY finish'
         .split(' ')
         .map(async (name) => {
           this.pipe[name] = await d.createComputePipelineAsync({
@@ -3419,6 +3426,7 @@ class Engine {
     this.conf = d.createBuffer({ size: 768, usage: B.UNIFORM | B.COPY_DST });
     this.pixels = d.createBuffer({ size: 512 * 512 * 16, usage: B.STORAGE | B.COPY_SRC });
     this.read = d.createBuffer({ size: 512 * 512 * 16, usage: B.MAP_READ | B.COPY_DST });
+    this.glowBuffers = [0,1].map(() => d.createBuffer({ size: 128 * 128 * 16, usage: B.STORAGE }));
     this.floatImage = d.createBuffer({ size: 512 * 512 * 16, usage: B.STORAGE });
   }
   dispatch(name, n, resources, shape) {
@@ -3573,9 +3581,12 @@ class Engine {
         { 1: tmp, 4: this.lin, ...ns, 12: this.floatImage },
         [64, 64, 1],
       );
+      const [g0, g1] = this.glowBuffers;
+      const glow = [this.dispatch('sparks', n, {12:this.floatImage, 14:g0}, [16,16,1]),
+        this.dispatch('spreadX', n, {13:g0,14:g1}, [16,16,1]), this.dispatch('spreadY', n, {13:g1,14:g0}, [16,16,1])];
       const finish = {};
       for (const tile of [512, 256, 128, 64])
-        finish[tile] = this.dispatch('finish', n, { 10: this.pixels, 12: this.floatImage }, [
+        finish[tile] = this.dispatch('finish', n, { 10: this.pixels, 12: this.floatImage, 13:g0 }, [
           tile / 8,
           tile / 8,
           1,
@@ -3584,6 +3595,7 @@ class Engine {
       return {
         shade,
         ray,
+        glow,
         finish,
         fit,
         recipe: { ...r },
@@ -3609,6 +3621,7 @@ class Engine {
       pass = enc.beginComputePass();
     sim.shade[Math.floor(i)](pass);
     sim.ray(pass);
+    if (r.glow > 0) for (const run of sim.glow) run(pass);
     sim.finish[r.tile](pass);
     pass.end();
     enc.copyBufferToBuffer(this.pixels, 0, this.read, 0, size);
@@ -5608,7 +5621,49 @@ fn lookColor(inputColor:vec3f)->vec3f {
     }
     c=mix(c,mapped,param.v[39].y);
  }
- return c*param.v[38].rgb;
+ c*=param.v[38].rgb;
+ if(param.v[39].w>0.){
+    // A warm lobe cools from its dim folds toward its brightest surface.
+    let shade=dot(inputColor,vec3f(.2126,.7152,.0722));
+    let cool=smoothstep(.14+.32*shade,.68+.32*shade,param.v[39].w)*param.v[39].y;
+    c=mix(c,vec3f(.92,.94,1.)*(.085+.30*shade),cool);
+ }
+ return c;
+}
+// Extract bright, visible radiance and blur each frame independently in linear light.
+@group(0) @binding(13) var<storage,read> glowSrc:array<vec4f>;
+@group(0) @binding(14) var<storage,read_write> glowDst:array<vec4f>;
+fn toLinear(c:vec3f)->vec3f{
+ return select(pow((c+.055)/1.055,vec3f(2.4)),c/12.92,c<=vec3f(.04045));
+}
+@compute @workgroup_size(8,8)
+fn sparks(@builtin(global_invocation_id) id:vec3u){
+ var e=vec3f(0.);
+ for(var y=0;y<4;y++){for(var x=0;x<4;x++){
+    let p=readPixel(vec2i(id.xy)*4+vec2i(x,y));
+    if(p.w>.00001){
+      let shaded=pow(linearToSrgb(grade(p.rgb/p.w)),vec3f(param.v[10].y));
+      let l=toLinear(lookColor(clamp(shaded,vec3f(0.),vec3f(1.))));
+      e+=l*smoothstep(.22,.65,dot(l,vec3f(.2126,.7152,.0722)))*min(p.w,1.)*param.v[38].a;
+    }
+ }}
+ glowDst[id.x+128u*id.y]=vec4f(e/16.,0.);
+}
+fn glowRead(p:vec2i)->vec3f{
+ let k=clamp(p,vec2i(0),vec2i(127));
+ return glowSrc[k.x+128*k.y].rgb;
+}
+fn blurGlow(p:vec2u,axis:vec2i){
+ if(param.v[39].z<=0.){return;}
+ var s=vec3f(0.);var total=0.;
+ for(var i=-10;i<=10;i++){let w=exp(-f32(i*i)/22.);s+=w*glowRead(vec2i(p)+axis*i);total+=w;}
+ glowDst[p.x+128u*p.y]=vec4f(s/total,0.);
+}
+@compute @workgroup_size(8,8) fn spreadX(@builtin(global_invocation_id) id:vec3u){blurGlow(id.xy,vec2i(1,0));}
+@compute @workgroup_size(8,8) fn spreadY(@builtin(global_invocation_id) id:vec3u){blurGlow(id.xy,vec2i(0,1));}
+fn halo(pos:vec2f)->vec3f{
+ let p=vec2i(floor(pos));let f=fract(pos);
+ return mix(mix(glowRead(p),glowRead(p+vec2i(1,0)),f.x),mix(glowRead(p+vec2i(0,1)),glowRead(p+vec2i(1)),f.x),f.y);
 }
 // Stratify four thresholds per 2x2 block. Keep them fixed across frames,
 // and share the threshold between alpha and the linear mask channels.
@@ -5647,9 +5702,20 @@ fn finish(@builtin(global_invocation_id) id:vec3u){
  if(sum.w>.000001){light=sum.xyz/sum.w;}
  let v=pow(linearToSrgb(light),vec3f(param.v[10].y));
  // Graded color drives texture channels. Mask math and EXR gains are linear.
- let coverage=clamp(sum.w/f32(block*block),0.,1.)*param.v[38].a;
- let c=lookColor(clamp(v,vec3f(0.),vec3f(1.)));
- let rgb=select(pow((c+.055)/1.055,vec3f(2.4)),c/12.92,c<=vec3f(.04045));
+ var coverage=clamp(sum.w/f32(block*block),0.,1.)*param.v[38].a;
+ var c=lookColor(clamp(v,vec3f(0.),vec3f(1.)));
+ var rgb=toLinear(c);
+ if(param.v[39].z>0.){
+    let uv=(vec2f(id.xy)+.5)/f32(nOut);
+    let edge=1.-smoothstep(.955,.995,max(abs(uv.x*2.-1.),abs(uv.y*2.-1.)));
+    let g=halo(uv*128.-.5)*param.v[39].z*.95*edge;
+    let a=clamp(max(g.x,max(g.y,g.z)),0.,1.);
+    if(a>.00001){
+      let outA=coverage+(1.-coverage)*a;
+      rgb=clamp((rgb*coverage+g*(1.-rgb*coverage))/outA,vec3f(0.),vec3f(1.));
+      c=linearToSrgb(rgb);coverage=outA;
+    }
+ }
  let lum=dot(rgb,vec3f(.2126,.7152,.0722));
  var masks=vec4f(0.);
  for(var j=0;j<4;j++){
