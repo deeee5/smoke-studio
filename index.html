@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nkPxiznZg3lxl6lyOLpKAVlz+2+XizrLfcfI5gckM/8='; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6c9ms5iiPX0rgJnjm5kAU/hKZhANWhP/G4cU2dDimyw='; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smoke Studio | Smoke VFX Texture Simulator</title>
 <meta name="description" content="WebGPUで3Dの煙を作り、ゲーム用の透過テクスチャシートとRGBマスクを書き出すツールです。">
@@ -2295,7 +2295,7 @@ html[lang="en"] #time .adjustment label {
       <h2><label><input id="fadeOut" type="checkbox" checked> フェードアウト</label></h2>
       <p>オフにすると、煙の濃さは流体の変化に従います。</p>
       <div class="fadeControl">
-        <div class="fadeLabels" aria-hidden="true"><span>Fade Start</span><span>Fade End</span></div>
+        <div class="fadeLabels" aria-hidden="true"><span data-help="fadeStartHandle">Start</span><span data-help="fadeEndHandle">End</span></div>
         <div id="fadeRange">
           <div class="fadeTrack">
             <button type="button" id="fadeStartHandle" role="slider" aria-label="Fade Start"></button>
@@ -2755,6 +2755,100 @@ function bindLabels(root) {
       if (value) bind(value, (text) => el.setAttribute(name, text), name === 'aria-label');
     }
 }
+// Short labels stay visible; parameter descriptions follow the current language.
+const parameterHelp = {
+  fadeOut: ["指定区間で煙の不透明度を下げます。オフにすると煙の濃さは流体の変化に従います。","Lower opacity over the fade interval. Turn off to let the smoke follow its simulated density."],
+  fadeStartHandle: ["フェードの起点。ここでは元の不透明度を保ち、次のフレームから徐々に下がります。","First frame of the fade. Opacity keeps its unfaded value here and starts decreasing on the next frame."],
+  fadeEndHandle: ["フェードで煙が完全に透明になるフレームです。","Frame where the fade makes the smoke fully transparent."],
+  decay: ["Start と End の間の減衰カーブ。値が大きいほど早く薄くなります。","Shape of the fade between Start and End. Higher values thin the smoke sooner."],
+  densityFade: ["フェード後半で、密度の低い部分を優先して消す強さです。","How strongly low-density smoke disappears first late in the fade."],
+  breakup: ["時間とともに、煙の薄い縁をどのくらい透かすかを調整します。","How much the wispy edges thin out as the smoke ages."],
+  tail: ["出力範囲の末尾に追加するフェードの長さ。0%で無効です。","Length of the extra fade at the end of the export range. Set to 0% to disable."],
+  opacity: ["煙全体の不透明度。100%で元の濃さを保ちます。","Overall smoke opacity. At 100% the original opacity is preserved."],
+  size: ["煙が広がる大きさの倍率。1.00× が標準です。","Scale of the expanding cloud. 1.00× is the default size."],
+  initial: ["最初のフレームの煙の大きさを、最大サイズに対する割合で指定します。","Size of the burst on the first frame, as a percentage of its maximum size."],
+  speed: ["煙が最大サイズに近づく速さ。値が大きいほど早く広がります。","How quickly the burst approaches its maximum size. Higher values expand faster."],
+  presets: ["煙の発生方法と動きのプリセットを選びます。","Choose a preset for emission and motion."],
+  look: ["煙の色や明暗のプリセットを選びます。","Choose a preset for smoke color and shading."],
+  plume: ["バーストは1回、インフローは指定したフレーム数だけ煙を放出します。","Burst emits once. Inflow emits for the specified number of frames."],
+  form: ["インフローで煙を出す領域の形です。","Shape of the area that emits smoke during inflow."],
+  originX: ["発生源の横位置。値を上げると右へ移動します。","Horizontal emitter position. Increase to move right."],
+  originY: ["発生源の高さ。値を上げると上へ移動します。","Emitter height. Increase to move up."],
+  wide: ["煙を放出する領域の横幅です。","Width of the emitting area."],
+  tall: ["煙を放出する領域の縦幅です。","Height of the emitting area."],
+  duration: ["インフローで煙を放出し続けるフレーム数です。","Number of frames during which inflow emits smoke."],
+  bloomX: ["煙が塊に広がる場所の横位置です。","Horizontal position where the plume spreads into billows."],
+  bloomY: ["煙が塊に広がる高さです。","Height where the plume spreads into billows."],
+  count: ["煙が広がった先にできる塊の数です。","Number of billows where the plume spreads."],
+  ball: ["広がった先にできる塊の大きさです。","Size of the billows at the end of the plume."],
+  spread: ["煙の塊を互いにどれだけ離して配置するかを調整します。","Spacing between the plume’s billows."],
+  open: ["広がった先で塊が膨らむ速さです。","How quickly the billows expand at the end of the plume."],
+  mass: ["発生時に加える煙の密度です。","Density of the smoke introduced at emission."],
+  impulse: ["発生源から煙を押し出す力です。","Strength of the initial push from the emitter."],
+  jetAngle: ["噴出の向き。上が0°、右が90°、左が−90°です。","Emission direction. 0° points up, 90° right and −90° left."],
+  jetEnabled: ["噴出の向きを角度で指定します。","Use a specific angle for the emission direction."],
+  lift: ["煙を上下に動かす浮力。負の値で下向きに働きます。","Vertical buoyancy. Negative values pull downward."],
+  spin: ["煙の流れが渦を巻く強さです。","Strength of the swirling motion."],
+  windX: ["横方向の風。正の値で右、負の値で左に流れます。","Horizontal wind. Positive blows right and negative blows left."],
+  windY: ["縦方向の風。正の値で上、負の値で下に流れます。","Vertical wind. Positive blows up and negative blows down."],
+  kind: ["乱流の模様を作るノイズの種類です。","Noise pattern used to shape turbulence."],
+  turb: ["ノイズで煙の流れを乱す強さです。","Strength of noise-driven turbulence."],
+  noiseSize: ["乱流に使うノイズ模様の大きさを調整します。","Scale of the turbulence noise pattern."],
+  oct: ["重ねるノイズの層数。増やすと細かな模様が加わります。","Number of noise layers. More layers add finer patterns."],
+  distort: ["発生時の煙の形を崩す強さです。","Amount of distortion in the initial smoke shape."],
+  evolve: ["乱流のノイズ模様が時間とともに変化する速さです。","How quickly the turbulence pattern changes over time."],
+  seed: ["同じ設定のまま、ノイズの模様を切り替えます。","Change the noise pattern while keeping the other settings."],
+  keyColor: ["煙に当たる主光の色です。","Color of the main light on the smoke."],
+  fillColor: ["環境光と逆光に使う色です。","Color used for ambient and rim lighting."],
+  az: ["主光を当てる横方向の角度。0°は正面です。","Horizontal angle of the main light. 0° is straight ahead."],
+  elev: ["主光を当てる上下方向の角度です。","Vertical angle of the main light."],
+  key: ["主光が当たる面の明るさです。","Brightness of surfaces facing the main light."],
+  ambient: ["煙全体を照らす環境光の明るさです。","Brightness of ambient light across the smoke."],
+  rim: ["煙の輪郭に回り込む逆光の強さです。","Strength of the rim light along the smoke’s edges."],
+  shadow: ["煙の内部に落ちる影の濃さです。","Strength of the shadows within the smoke."],
+  depth: ["煙の奥行きに沿って重なる密度の濃さを調整します。","How dense the smoke appears along the viewing direction."],
+  detail: ["煙の表面に見える細かな凹凸の強さです。","Strength of fine detail on the smoke."],
+  fine: ["煙の細部に使う模様の細かさです。","Fineness of the smoke’s detail pattern."],
+  exposure: ["煙の明るさを露出値で調整します。+1 EVで光量が2倍になります。","Adjust brightness in exposure stops. +1 EV doubles the light level."],
+  contrast: ["煙の明部と暗部の差を調整します。","Adjust the difference between bright and dark smoke."],
+  gamma: ["煙の中間調の明るさを調整します。","Adjust the brightness of the smoke’s midtones."],
+  sharp: ["負の値で輪郭をぼかし、正の値で鮮明にします。","Negative values soften the edges and positive values sharpen them."],
+  glow: ["明るい部分の光が周囲ににじむ強さです。","How strongly bright areas bloom into their surroundings."],
+  coolEnd: ["グラデーションマップの色が暗い煙に戻るフレーム。0で無効です。","Frame when gradient-map colors cool to dark smoke. Set to 0 to disable."],
+  grain: ["煙の動きに沿って現れる細かな粒状の濃淡です。","Amount of fine grain moving with the smoke."],
+  lifeOn: ["煙の一生に沿って色と不透明度を変えます。","Vary color and opacity over the smoke’s lifetime."],
+  lifeFull: ["色の変化を、出力範囲と全フレームのどちらに合わせるか選びます。","Fit the lifetime gradient to the export range or the full simulation."],
+  lifeColor: ["選択した位置で煙に掛ける色です。","Color multiplier at the selected point in the smoke’s lifetime."],
+  lifeAt: ["選択した色を適用する時点。0%が開始、100%が終了です。","Time of the selected stop. 0% is the start and 100% is the end."],
+  lifeOpacity: ["選択した時点で煙に掛ける不透明度です。","Opacity multiplier at the selected point in time."],
+  paletteOn: ["煙の暗部から明部に色を割り当てます。","Map colors to the smoke from shadows to highlights."],
+  paletteMix: ["グラデーションマップの色を元の煙に混ぜる割合です。","Amount of gradient-map color mixed into the original smoke."],
+  paletteColor: ["選択した明るさの煙に割り当てる色です。","Color assigned to the selected brightness level."],
+  paletteAt: ["色を割り当てる明るさ。0%が暗部、100%が明部です。","Brightness mapped to this color. 0% is shadows and 100% is highlights."],
+  signal: ["選択中のチャンネルに格納する値を選びます。","Choose the signal stored in the selected channel."],
+  black: ["選択中のチャンネルで、黒に割り当てる入力値です。","Input level mapped to black in the selected channel."],
+  white: ["選択中のチャンネルで、白に割り当てる入力値です。","Input level mapped to white in the selected channel."],
+  power: ["選択中のチャンネルの中間値を調整します。","Adjust intermediate values in the selected channel."],
+  gain: ["EXR書き出し時、選択中のRGBチャンネルに掛ける倍率です。","Multiplier for the selected RGB channel on EXR export."],
+  grid: ["煙の計算に使う3D格子の解像度です。","Resolution of the 3D simulation grid."],
+  auto: ["煙の流れに関わる設定を変えたときに、自動で再計算します。","Recompute the simulation when motion settings change."],
+  format: ["シートのファイル形式と、保存するチャンネルを選びます。","Choose the sheet’s file format and which channels to save."],
+  tile: ["シートの1コマあたりの幅と高さです。","Width and height of a single sheet frame."],
+  fromNum: ["シートに使う最初の再生フレームです。","First simulation frame sampled for the sheet."],
+  toNum: ["シートに使う最後の再生フレームです。","Last simulation frame sampled for the sheet."],
+  countNum: ["出力範囲から等間隔で取り出してシートに並べるコマ数です。","Number of evenly spaced frames sampled from the export range for the sheet."],
+  fps: ["プレビューで1秒間に再生するコマ数です。","Number of preview frames played per second."],
+};
+function updateParameterHelp() {
+  for (const [id, descriptions] of Object.entries(parameterHelp)) {
+    const input = document.getElementById(id);
+    const description = descriptions[language === 'en' ? 1 : 0];
+    const number = document.getElementById(id + 'Value');
+    for (const el of [input, number, ...Array.from(input.labels || []), ...document.querySelectorAll('[data-help="' + id + '"]')]) {
+      if (el) el.title = description;
+    }
+  }
+}
 function preferredLanguage() {
   const query = new URLSearchParams(location.search).get('lang');
   if (query === 'ja' || query === 'en') return query;
@@ -2769,6 +2863,7 @@ function applyLanguage(value, save = false) {
   document.documentElement.lang = language;
   document.getElementById('language').value = language;
   for (const write of localeBindings) write();
+  updateParameterHelp();
   if (save) {
     try {
       localStorage.setItem('smoke-studio.language', language);

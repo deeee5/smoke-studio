@@ -8,23 +8,22 @@ h1{font-size:clamp(21px,2.5vw,39px);margin:8px 0 18px}h2{font-size:22px;margin:0
 button{width:100%;text-align:left;background:none;color:inherit;font:inherit;border:0;border-top:1px solid #314048;display:grid;grid-template-columns:60px 1fr;cursor:pointer;gap:0 8px;padding:14px 12px}
 button:hover,button[aria-current=true]{background:#1c3133}button:focus-visible{outline:2px solid #80e3c1}button span{grid-column:2;color:#b7c7cf;font-size:14px;margin-top:3px}time{font:16px/1.65 Consolas,monospace}
 @media(max-width:780px){main{display:block;padding:15px}section{top:0;z-index:1;background:#11191d;padding:8px 0}section p,section small{display:none}video{max-height:35vh}h1{margin:0 0 6px}}
-</style></head><body><main><section><small>SMOKE STUDIO　/　紹介動画　51秒</small><h1>煙の動きも、色も。</h1>
-<video controls preload="metadata" src="guide.mp4?v=6" poster="cover.png?v=6"></video>
-<p>エミッターと風で動きを作り、グラデーションマップとライティングでルックを仕上げる。フェードのタイミングまで調整して、テクスチャシートに書き出せます。</p></section>
+</style></head><body><main><section><small>SMOKE STUDIO　/　紹介動画　48秒</small><h1>煙の動きも、色も。</h1>
+<video controls preload="metadata" src="guide.mp4?v=10" poster="cover.png?v=10"></video>
+<p>エミッターと風で動きを作り、ライティングとグラデーションマップでルックを仕上げる。フェードのタイミングまで調整して、テクスチャシートに書き出せます。</p></section>
 <aside><h2>台本</h2><p>各カットを選ぶと、その場面から再生します。</p>
 <button data-from="0" data-to="3"><time>0:00</time><strong>煙の動きも、色も。</strong><span>ライティングを当てた無彩色の煙が膨らむ。</span></button>
 <button data-from="3" data-to="5"><time>0:03</time><strong>ブラウザーですぐに作れる。インストール不要。</strong><span>実際の編集画面に引いて、煙と設定の位置関係を見せる。</span></button>
 <button data-from="5" data-to="9"><time>0:05</time><strong>エミッターを視覚的に調整。</strong><span>プレビュー上で発生源を左へドラッグ。煙が新しい位置から立ちのぼる。</span></button>
 <button data-from="9" data-to="13"><time>0:09</time><strong>風向きと強さで煙の流れを調整。</strong><span>横風を右に強めて、同じコマで流れの違いを見比べる。</span></button>
 <button data-from="13" data-to="16"><time>0:13</time><strong>広がり方を選ぶ。</strong><span>立ちのぼる煙から、渦を巻いて広がるタイプに切り替える。</span></button>
-<button data-from="16" data-to="22"><time>0:16</time><strong>グラデーションマップで色を調整。</strong><span>同じ形のまま陰影に色を割り当て、色の境目を移動する。</span></button>
-<button data-from="22" data-to="26"><time>0:22</time><strong>ライティングでルックを仕上げる。</strong><span>ライトの水平角を動かす。形を固定して、光と影の変化を見せる。</span></button>
+<button data-from="16" data-to="20"><time>0:16</time><strong>光の向きを調整。</strong><span>白煙の形を固定し、ライトの水平角を動かす。</span></button>
+<button data-from="20" data-to="26"><time>0:20</time><strong>グラデーションマップで色を調整。</strong><span>同じ形のまま陰影に色を割り当て、色の境目を移動する。</span></button>
 <button data-from="26" data-to="30"><time>0:26</time><strong>フィルターで仕上がりを調整。</strong><span>明るい面から周囲へ少し光がにじむように調整。</span></button>
-<button data-from="30" data-to="33"><time>0:30</time><strong>仕上がりを再生</strong><span>黄から赤に光が引き、暗い煙が残る。</span></button>
-<button data-from="33" data-to="38"><time>0:33</time><strong>フェードのタイミングも調整。</strong><span>同じ煙のフェードを変え、さっと消す場合と余韻を残す場合を並べる。</span></button>
-<button data-from="38" data-to="43"><time>0:38</time><strong>さまざまな出力形式に対応。</strong><span>仕上げた煙を1枚のテクスチャシートに書き出す。</span></button>
-<button data-from="43" data-to="49"><time>0:43</time><strong>作例</strong><span>形、色、流れの異なる12作例を続けて再生。</span></button>
-<button data-from="49" data-to="51"><time>0:49</time><strong>Smoke Studio</strong><span>公開URLと対応言語を表示。</span></button>
+<button data-from="30" data-to="35"><time>0:30</time><strong>フェードのタイミングも調整。</strong><span>同じ煙のフェードを変え、さっと消す場合と余韻を残す場合を並べる。</span></button>
+<button data-from="35" data-to="40"><time>0:35</time><strong>さまざまな出力形式に対応。</strong><span>仕上げた煙を1枚のテクスチャシートに書き出す。</span></button>
+<button data-from="40" data-to="46"><time>0:40</time><strong>作例</strong><span>形、色、流れの異なる12作例を続けて再生。</span></button>
+<button data-from="46" data-to="48"><time>0:46</time><strong>Smoke Studio</strong><span>公開URLと対応言語を表示。</span></button>
 </aside></main><script>
 const v=document.querySelector('video'),cuts=[...document.querySelectorAll('button')];
 for(const b of cuts)b.onclick=()=>{v.currentTime=Number(b.dataset.from);v.play()};
