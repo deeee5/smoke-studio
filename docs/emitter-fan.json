@@ -1,0 +1,168 @@
+{
+  "version": 4,
+  "plume": 1,
+  "form": 0,
+  "point0": [
+    -21,
+    4
+  ],
+  "point1": [
+    -13,
+    9
+  ],
+  "point2": [
+    -7,
+    15
+  ],
+  "point3": [
+    0,
+    12
+  ],
+  "point4": [
+    9,
+    17
+  ],
+  "point5": [
+    15,
+    10
+  ],
+  "point6": [
+    22,
+    7
+  ],
+  "point7": null,
+  "tile": 512,
+  "fps": 25,
+  "grid": 160,
+  "seed": 67,
+  "kind": 1,
+  "keyColor": "#ffffff",
+  "fillColor": "#ffffff",
+  "originX": 44,
+  "originY": 31,
+  "wide": 4,
+  "tall": 4,
+  "duration": 37,
+  "bloomX": 50,
+  "bloomY": 51,
+  "count": 7,
+  "ball": 145,
+  "spread": 170,
+  "open": 112,
+  "mass": 123,
+  "impulse": 104,
+  "jetAngle": 0,
+  "lift": 84,
+  "spin": 130,
+  "windX": 68,
+  "windY": 0,
+  "turb": 92,
+  "noiseSize": 100,
+  "oct": 4,
+  "distort": 95,
+  "evolve": 100,
+  "speed": 100,
+  "size": 100,
+  "fade": 47,
+  "decay": 115,
+  "breakup": 46,
+  "densityFade": 80,
+  "opacity": 100,
+  "az": -53,
+  "elev": 48,
+  "key": 100,
+  "ambient": 90,
+  "rim": 108,
+  "shadow": 138,
+  "depth": 147,
+  "detail": 58,
+  "fine": 100,
+  "exposure": 0,
+  "contrast": 116,
+  "gamma": 100,
+  "sharp": 0,
+  "glow": 0,
+  "coolEnd": 0,
+  "grain": 0,
+  "life": {
+    "enabled": false,
+    "stops": [
+      {
+        "at": 0,
+        "color": "#ffffff",
+        "opacity": 100
+      },
+      {
+        "at": 100,
+        "color": "#a3caff",
+        "opacity": 50
+      }
+    ],
+    "full": false
+  },
+  "palette": {
+    "enabled": false,
+    "stops": [
+      {
+        "at": 0,
+        "color": "#12213e",
+        "opacity": 100
+      },
+      {
+        "at": 50,
+        "color": "#c26958",
+        "opacity": 100
+      },
+      {
+        "at": 100,
+        "color": "#fff0bd",
+        "opacity": 100
+      }
+    ],
+    "mix": 100
+  },
+  "type": "rise",
+  "seq": 72,
+  "jetEnabled": false,
+  "fadeOut": true,
+  "fadeEnd": 72,
+  "fadeStart": 42,
+  "from": 1,
+  "to": 72,
+  "frames": 64,
+  "initial": 0,
+  "tail": 0,
+  "zoom": 100,
+  "format": "color",
+  "ch": [
+    {
+      "kind": 0,
+      "black": 0,
+      "white": 100,
+      "power": 100,
+      "gain": 1
+    },
+    {
+      "kind": 1,
+      "black": 0,
+      "white": 100,
+      "power": 100,
+      "gain": 1
+    },
+    {
+      "kind": 2,
+      "black": 19,
+      "white": 81,
+      "power": 145,
+      "gain": 6
+    },
+    {
+      "kind": 0,
+      "black": 0,
+      "white": 100,
+      "power": 100,
+      "gain": 1
+    }
+  ],
+  "look": "base"
+}

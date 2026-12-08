@@ -2,19 +2,19 @@
 
 Smoke Studioは、煙の動きと見た目をブラウザーで調整し、ゲーム用のテクスチャシートを作るツールです。処理は端末内で完結します。
 
-[日本語で開く](https://deeee5.github.io/smoke-studio/?lang=ja) · [Open in English](https://deeee5.github.io/smoke-studio/?lang=en) · [Quick start](#quick-start-in-english) · [使い方を動画で見る（字幕付き・MP4）](https://deeee5.github.io/smoke-studio/docs/guide.mp4?v=12)
+[日本語で開く](https://deeee5.github.io/smoke-studio/?lang=ja) · [Open in English](https://deeee5.github.io/smoke-studio/?lang=en) · [Quick start](#quick-start-in-english) · [使い方を動画で見る（字幕付き・MP4）](https://deeee5.github.io/smoke-studio/docs/guide.mp4?v=13)
 
 ## 操作動画
 
-[![煙の動きと色を調整し、テクスチャシートに書き出す](docs/guide-preview.gif)](https://deeee5.github.io/smoke-studio/docs/watch.html?v=12)
+[![煙の動きと色を調整し、テクスチャシートに書き出す](docs/guide-preview.gif)](https://deeee5.github.io/smoke-studio/docs/watch.html?v=13)
 
-[見たい場面から再生](https://deeee5.github.io/smoke-studio/docs/watch.html?v=12) · [MP4（48秒・日本語字幕と音楽）](https://deeee5.github.io/smoke-studio/docs/guide.mp4?v=12)
+[見たい場面から再生](https://deeee5.github.io/smoke-studio/docs/watch.html?v=13) · [MP4（48秒・日本語字幕と音楽）](https://deeee5.github.io/smoke-studio/docs/guide.mp4?v=13)
 
 エミッターと風で動きを作り、ライティングとグラデーションマップでルックを仕上げる。フェードのタイミングまで調整して、テクスチャシートに書き出せます。 [仕上がりの比較](docs/gradient-map.png)
 
 | 時間 | 見どころ |
 |---|---|
-| 0:05 | エミッター・風と煙の動き |
+| 0:05 | エミッター・風と煙の動き（[作例の設定](docs/emitter-fan.json)） |
 | 0:16 | 白煙のライティング |
 | 0:20 | グラデーションマップ |
 | 0:26 | 光のにじみ・残煙・フェード |
@@ -121,10 +121,10 @@ Use **Burst (once)** or **Inflow (continuous)** in Settings. Enable **Jet angle*
 Smoke Studio requires a WebGPU-capable browser and GPU. The smoke is simulated on your device. CPU simulation is unavailable.
 
 
-For packed RGBA PNG masks, sample A independently from RGB. Disable sRGB and Unity’s Alpha Is Transparency, and retain input alpha. [Import test results](docs/verification.md) · [Video guide with Japanese captions](https://deeee5.github.io/smoke-studio/docs/guide.mp4?v=12)
+For packed RGBA PNG masks, sample A independently from RGB. Disable sRGB and Unity’s Alpha Is Transparency, and retain input alpha. [Import test results](docs/verification.md) · [Video guide with Japanese captions](https://deeee5.github.io/smoke-studio/docs/guide.mp4?v=13)
 
 
 [Download the 12 example settings](docs/examples.zip). Unzip and open any JSON in Smoke Studio. **GPU detected** means WebGPU initialized successfully. If you see an error, the viewer shows what to try next. There is no CPU fallback.
 
 
-[Watch by chapter](https://deeee5.github.io/smoke-studio/docs/watch.html?v=12) · [Composite settings](docs/guide-settings.json) · [Packed RGBA settings](docs/guide-channels.json)
+[Watch by chapter](https://deeee5.github.io/smoke-studio/docs/watch.html?v=13) · [Composite settings](docs/guide-settings.json) · [Packed RGBA settings](docs/guide-channels.json)
